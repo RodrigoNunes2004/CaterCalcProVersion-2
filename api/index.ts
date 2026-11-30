@@ -1,0 +1,137 @@
+import "dotenv/config";
+import express, { type Router } from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import path from "path";
+import { fileURLToPath } from "url";
+import { captureStripeWebhookBody } from "../server/lib/checkoutGuard.js";
+import { resolveJwtSecret } from "../server/lib/jwtSecret.js";
+
+resolveJwtSecret();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+
+app.use(cors({ origin: true, credentials: true }));
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  next();
+});
+app.use(cookieParser());
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      captureStripeWebhookBody(req, buf);
+    },
+  })
+);
+app.use(express.urlencoded({ extended: true }));
+
+// Debug - no storage, runs before lazy-load
+app.get("/api/debug", (_req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+/**
+ * Express 4 does not await async route handlers. The previous `async (req,res,next) => { await import(...) }`
+ * yielded at the first await, so the stack continued to static + `*` and returned 404 for every /api/* path
+ * on cold start. Load the router once via an explicit Promise chain instead.
+ */
+let apiRouterPromise: Promise<Router> | null = null;
+
+function getApiRouter(): Promise<Router> {
+  if (!apiRouterPromise) {
+    apiRouterPromise = (async () => {
+      const { initStorage } = await import("../server/storage.js");
+      await initStorage();
+      const { default: healthRoutes } = await import("../server/routes/health.js");
+      const { default: authRoutes } = await import("../server/routes/auth.js");
+      const { default: recipeRoutes } = await import("../server/routes/recipes.js");
+      const { default: ingredientsRoutes } = await import("../server/routes/ingredients.js");
+      const { default: eventsRoutes } = await import("../server/routes/events.js");
+      const { default: menuRoutes } = await import("../server/routes/menus.js");
+      const { default: prepListRoutes } = await import("../server/routes/prepLists.js");
+      const { default: inventoryRoutes } = await import("../server/routes/inventory.js");
+      const { default: billingRoutes } = await import("../server/routes/billing.js");
+      const { default: pricingEngineRoutes } = await import("../server/routes/pricingEngine.js");
+
+      const router = express.Router();
+      router.use(healthRoutes);
+      router.use(authRoutes);
+      router.use(billingRoutes);
+      router.use(recipeRoutes);
+      router.use(ingredientsRoutes);
+      router.use(eventsRoutes);
+      router.use(menuRoutes);
+      router.use(prepListRoutes);
+      router.use(inventoryRoutes);
+      router.use(pricingEngineRoutes);
+
+      try {
+        const { default: analyticsRoutes } = await import("../server/routes/analytics.js");
+        router.use(analyticsRoutes);
+      } catch (analyticsErr) {
+        // Typical cause on Vercel: a transitive import outside `server/**` and `shared/**`
+        // (see vercel.json includeFiles). /api/analytics/* then falls through to 404 "Not found".
+        console.error("Analytics routes failed to load:", analyticsErr);
+      }
+      try {
+        const { default: aiRoutes } = await import("../server/routes/ai.js");
+        router.use(aiRoutes);
+      } catch (aiErr) {
+        console.error("AI routes failed to load:", aiErr);
+      }
+
+      return router;
+    })();
+  }
+  return apiRouterPromise;
+}
+
+app.use("/api", (req, res, next) => {
+  if (req.path === "/debug" || req.path === "debug") return next();
+  getApiRouter()
+    .then((router) => router(req, res, next))
+    .catch((err) => {
+      console.error("API router load failed:", err);
+      if (!res.headersSent) {
+        res.status(503).json({
+          error: "Service temporarily unavailable",
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+    });
+});
+
+// Static + catch-all
+app.use(express.static(path.join(__dirname, "../dist/public")));
+app.get("/favicon.ico", (req, res) => res.status(204).end());
+app.get("*", (req, res, next) => {
+  if (req.path.startsWith("/api/")) {
+    res.status(404).json({ error: "Not found", path: req.path });
+  } else {
+    res.sendFile(path.join(__dirname, "../dist/public/index.html"));
+  }
+});
+
+app.use((err: any, req: any, res: any, next: any) => {
+  console.error("API Error:", err);
+  const origin = req.headers?.origin;
+  if (origin) res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  if (!res.headersSent) {
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default app;

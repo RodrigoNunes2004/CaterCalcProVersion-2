@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Professional catering management system for recipe scaling, kitchen operations, and cost calculations."
+    />
+    <meta property="og:title" content="CaterCalc Pro" />
+    <meta property="og:description" content="Professional catering management system for recipe scaling, kitchen operations, and cost calculations." />
+    <meta
+      name="keywords"
+      content="catering, recipe management, cost calculation, kitchen operations, event planning, food service"
+    />
+    <meta name="author" content="CaterCalc Pro" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FF7A1A'/%3E%3Cstop offset='100%25' stop-color='%23E25405'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='%2312131A'/%3E%3Cpath d='M 81 30 A 36 36 0 1 0 81 70' stroke='url(%23g)' stroke-width='9.5' stroke-linecap='round' fill='none'/%3E%3Crect x='23' y='29' width='12' height='12' rx='3.5' fill='%23FFFFFF'/%3E%3Crect x='39' y='29' width='12' height='12' rx='3.5' fill='%23FFFFFF'/%3E%3Crect x='23' y='45' width='12' height='12' rx='3.5' fill='%23FFFFFF'/%3E%3Crect x='39' y='45' width='12' height='24' rx='4.5' fill='%23FFFFFF'/%3E%3Crect x='56' y='45' width='26' height='9.5' rx='4.75' fill='url(%23g)'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <title>CaterCalc Pro</title>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <!-- Theme initialization script -->
+    <script>
+      // Initialize theme before React loads to prevent flash
+      const theme = localStorage.getItem("catercalc-theme") || "light";
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    </script>
+    <!-- CRITICAL: THE FOLLOWING SECTION MUST NOT BE CHANGED BY ANYONE -->
+    <script type="module" src="/src/main.tsx"></script>
+    <!-- END OF CRITICAL SECTION -->
+  </body>
+</html>

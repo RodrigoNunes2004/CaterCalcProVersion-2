@@ -1,0 +1,6 @@
+{
+  "name": "CaterCalc Pro",
+  "description": "Professional catering management system for recipe scaling, kitchen operations, and cost calculations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
