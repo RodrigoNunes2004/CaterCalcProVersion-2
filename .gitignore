@@ -7,6 +7,10 @@ node_modules/
 dist/
 dist-ssr/
 
+# Tests
+test.db/
+dev.db/
+
 # Environment variables
 .env
 .env.local
