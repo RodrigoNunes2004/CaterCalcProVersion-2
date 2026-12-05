@@ -1,25 +1,17 @@
-# Landing page — Video 03 (Kitchen Tablets V5)
+# Landing page — Video 03 (Kitchen Tablets V6)
 
-## Assets (static `public/videos/video-03/`)
+## Assets (`public/videos/video-03/`)
 
 | File | Notes |
 |------|--------|
-| `catercalcpro-kitchen-tablets-v5.mp4` | **37.339 s**, 1920×1080, H.264 + AAC (~5.2 MB) |
-| `catercalcpro-kitchen-tablets-v5-poster.png` | Frame @ ~8.5 s |
-| `catercalcpro-kitchen-tablets-v5.vtt` | English captions from approved SRT (12 cues) |
+| `catercalcpro-kitchen-tablets-v6.mp4` | **37.339 s**, 1920×1080; light-on-dark logo open/close, Book a Demo end card; **V5 audio + caption timing** |
+| `catercalcpro-kitchen-tablets-v6-poster.png` | Opener frame (~0.5 s) |
+| `catercalcpro-kitchen-tablets-v6.vtt` | English WebVTT from `CaterCalcPro-Kitchen-Tablets-V6.srt` |
 
-Source: `caterCalc-video-production/output/video-03/CaterCalcPro-Kitchen-Tablets-V5.{mp4,srt}`
+Source: `caterCalc-video-production/output/video-03/CaterCalcPro-Kitchen-Tablets-V6.{mp4,srt}`
 
-## Walkthrough deck
+Third walkthrough card unchanged in copy (`CaterCalcPro for Kitchen Tablets`). Slots 1–2 unchanged.
 
-Third card only (`id: tablet`) — **CaterCalcPro for Kitchen Tablets**. Slots 1–2 unchanged (Video 01 + Video 02).
+Player: static `public/` hosting, `LandingWalkthroughVideo`, poster-only card, controls, default English captions — no HeyGen dependency.
 
-Player: `LandingWalkthroughVideo` — controls, poster-only card, no autoplay, default English captions.
-
-## Verification
-
-`scripts/verify-landing-walkthrough-videos.mjs` → `video-03-playback-report.json`
-
-- Tablet slot duration **37.339 s** in modal (desktop + mobile)
-- Captions `mode: showing`, 12 cues
-- Video 01 and Video 02 still play with captions
+Verification: `scripts/verify-landing-walkthrough-videos.mjs`

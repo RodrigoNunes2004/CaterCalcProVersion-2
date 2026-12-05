@@ -10,7 +10,7 @@
           "src": "/videos/video-01/catercalcpro-introducing-final-v3.mp4",
           "duration": 70.36,
           "paused": false,
-          "currentTime": 1.411925,
+          "currentTime": 1.418504,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -22,7 +22,7 @@
           "src": "/videos/video-01/catercalcpro-introducing-final-v3.mp4",
           "duration": 70.36,
           "paused": false,
-          "currentTime": 1.454463,
+          "currentTime": 1.453843,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -41,7 +41,7 @@
           "src": "/videos/video-02/catercalcpro-recipe-costing-review-v4.mp4",
           "duration": 60,
           "paused": false,
-          "currentTime": 1.471237,
+          "currentTime": 1.469433,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -53,7 +53,7 @@
           "src": "/videos/video-02/catercalcpro-recipe-costing-review-v4.mp4",
           "duration": 60,
           "paused": false,
-          "currentTime": 1.472357,
+          "currentTime": 1.466373,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -69,10 +69,10 @@
       "durationOk": true,
       "playback": {
         "desktop": {
-          "src": "/videos/video-03/catercalcpro-kitchen-tablets-v5.mp4",
+          "src": "/videos/video-03/catercalcpro-kitchen-tablets-v6.mp4",
           "duration": 37.339,
           "paused": false,
-          "currentTime": 1.448274,
+          "currentTime": 1.453498,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -81,10 +81,10 @@
           "plays": true
         },
         "mobile": {
-          "src": "/videos/video-03/catercalcpro-kitchen-tablets-v5.mp4",
+          "src": "/videos/video-03/catercalcpro-kitchen-tablets-v6.mp4",
           "duration": 37.339,
           "paused": false,
-          "currentTime": 1.444419,
+          "currentTime": 1.45169,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -95,5 +95,5 @@
       }
     }
   ],
-  "at": "2026-12-05T00:52:27.409Z"
+  "at": "2026-12-05T01:43:04.331Z"
 }

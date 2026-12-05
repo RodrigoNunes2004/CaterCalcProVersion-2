@@ -24,7 +24,7 @@ const SLOTS = [
   {
     id: "tablet",
     cardTitle: "CaterCalcPro for Kitchen Tablets",
-    mp4Path: "public/videos/video-03/catercalcpro-kitchen-tablets-v5.mp4",
+    mp4Path: "public/videos/video-03/catercalcpro-kitchen-tablets-v6.mp4",
     expectedDuration: 37.34,
     captionsCuesMin: 8,
   },
