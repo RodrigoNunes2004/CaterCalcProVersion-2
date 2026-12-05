@@ -369,6 +369,16 @@ router.post("/prep-lists", async (req: AuthRequest, res) => {
         .json({ error: "No recipes found in selected menus" });
     }
 
+    const { assertRecipeEligibleForOperations } = await import("../lib/aiRecipeOperational.js");
+    for (const menuRecipe of allRecipes) {
+      const recipe = menuRecipe.recipe;
+      if (!recipe?.id) continue;
+      await assertRecipeEligibleForOperations({
+        recipeId: String(recipe.id),
+        organizationId: orgId,
+      });
+    }
+
     // Process ingredients and scale them (for purchase list and mise en place)
     const scaledIngredients: ScaledIngredient[] = [];
     const ingredientMap = new Map<string, ScaledIngredient>();
