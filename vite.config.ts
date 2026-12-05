@@ -10,11 +10,20 @@ export default defineConfig(({ mode, command }) => {
   return {
     plugins: [react()],
     resolve: {
-      alias: {
-        "@": path.resolve(__dirname, "./src"),
-        "~": path.resolve(__dirname, "./src"),
-        "@shared": path.resolve(__dirname, "./shared"),
-      },
+      alias: [
+        {
+          find: "@/components/QueryDevtoolsGate",
+          replacement: path.resolve(
+            __dirname,
+            mode === "production"
+              ? "src/components/QueryDevtoolsGate.stub.tsx"
+              : "src/components/QueryDevtoolsGate.dev.tsx"
+          ),
+        },
+        { find: "@", replacement: path.resolve(__dirname, "./src") },
+        { find: "~", replacement: path.resolve(__dirname, "./src") },
+        { find: "@shared", replacement: path.resolve(__dirname, "./shared") },
+      ],
     },
     build: {
       outDir: "dist/public",
