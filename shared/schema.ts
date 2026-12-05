@@ -1088,13 +1088,7 @@ export const posConnections = pgTable("pos_connections", {
   lastSyncedAt: timestamp("last_synced_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, (table) => ({
-  orgProviderExternalLocationUnique: uniqueIndex("pos_connections_org_provider_external_location_unique").on(
-    table.organizationId,
-    table.provider,
-    table.externalLocationId
-  ),
-}));
+});
 
 export const posSalesEvents = pgTable("pos_sales_events", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -1109,12 +1103,7 @@ export const posSalesEvents = pgTable("pos_sales_events", {
   status: varchar("status", { length: 30 }).notNull().default("processed"),
   rawEventJson: text("raw_event_json").notNull().default("{}"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-}, (table) => ({
-  orgExternalEventUnique: uniqueIndex("pos_sales_events_org_external_event_unique").on(
-    table.organizationId,
-    table.externalEventId
-  ),
-}));
+});
 
 export const posDepletionMappings = pgTable("pos_depletion_mappings", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -1130,14 +1119,7 @@ export const posDepletionMappings = pgTable("pos_depletion_mappings", {
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, (table) => ({
-  orgLocationItemModifierUnique: uniqueIndex("pos_depletion_mappings_org_location_item_modifier_unique").on(
-    table.organizationId,
-    table.locationId,
-    table.menuItemKey,
-    table.modifierKey
-  ),
-}));
+});
 
 export const posDepletionLogs = pgTable("pos_depletion_logs", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -1168,12 +1150,7 @@ export const corporatePortalAccounts = pgTable("corporate_portal_accounts", {
   preferencesJson: text("preferences_json").notNull().default("{}"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, (table) => ({
-  orgClientEmailUnique: uniqueIndex("corporate_portal_accounts_org_client_email_unique").on(
-    table.organizationId,
-    table.clientEmail
-  ),
-}));
+});
 
 export const corporateOrders = pgTable("corporate_orders", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -1194,12 +1171,7 @@ export const corporateOrders = pgTable("corporate_orders", {
   acknowledgedAt: timestamp("acknowledged_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, (table) => ({
-  orgOrderNumberUnique: uniqueIndex("corporate_orders_org_order_number_unique").on(
-    table.organizationId,
-    table.orderNumber
-  ),
-}));
+});
 
 export const corporateOrderLines = pgTable("corporate_order_lines", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -1230,12 +1202,7 @@ export const dispatchManifests = pgTable("dispatch_manifests", {
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, (table) => ({
-  orgTrackingRefUnique: uniqueIndex("dispatch_manifests_org_tracking_ref_unique").on(
-    table.organizationId,
-    table.trackingRef
-  ),
-}));
+});
 
 export const enterpriseExtensions = pgTable("enterprise_extensions", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -1251,12 +1218,7 @@ export const enterpriseExtensions = pgTable("enterprise_extensions", {
   lastEvaluatedAt: timestamp("last_evaluated_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, (table) => ({
-  orgExtensionKeyUnique: uniqueIndex("enterprise_extensions_org_extension_key_unique").on(
-    table.organizationId,
-    table.extensionKey
-  ),
-}));
+});
 
 export const enterpriseFeatureFlags = pgTable("enterprise_feature_flags", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -1269,12 +1231,7 @@ export const enterpriseFeatureFlags = pgTable("enterprise_feature_flags", {
   targetLocationsJson: text("target_locations_json").notNull().default("[]"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, (table) => ({
-  orgFlagKeyUnique: uniqueIndex("enterprise_feature_flags_org_flag_key_unique").on(
-    table.organizationId,
-    table.flagKey
-  ),
-}));
+});
 
 export const enterpriseExtensionMetrics = pgTable("enterprise_extension_metrics", {
   id: uuid("id").defaultRandom().primaryKey(),
