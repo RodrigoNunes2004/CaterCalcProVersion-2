@@ -10,7 +10,7 @@
           "src": "/videos/video-01/catercalcpro-introducing-final-v3.mp4",
           "duration": 70.36,
           "paused": false,
-          "currentTime": 1.418504,
+          "currentTime": 1.369242,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -22,7 +22,7 @@
           "src": "/videos/video-01/catercalcpro-introducing-final-v3.mp4",
           "duration": 70.36,
           "paused": false,
-          "currentTime": 1.453843,
+          "currentTime": 1.460727,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -41,7 +41,7 @@
           "src": "/videos/video-02/catercalcpro-recipe-costing-review-v4.mp4",
           "duration": 60,
           "paused": false,
-          "currentTime": 1.469433,
+          "currentTime": 1.458613,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -53,7 +53,7 @@
           "src": "/videos/video-02/catercalcpro-recipe-costing-review-v4.mp4",
           "duration": 60,
           "paused": false,
-          "currentTime": 1.466373,
+          "currentTime": 1.470218,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -65,14 +65,14 @@
     },
     {
       "id": "tablet",
-      "fileDuration": 37.339,
+      "fileDuration": 36.639,
       "durationOk": true,
       "playback": {
         "desktop": {
-          "src": "/videos/video-03/catercalcpro-kitchen-tablets-v6.mp4",
-          "duration": 37.339,
+          "src": "/videos/video-03/catercalcpro-kitchen-tablets-v7.mp4",
+          "duration": 36.639,
           "paused": false,
-          "currentTime": 1.453498,
+          "currentTime": 1.453365,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -81,10 +81,10 @@
           "plays": true
         },
         "mobile": {
-          "src": "/videos/video-03/catercalcpro-kitchen-tablets-v6.mp4",
-          "duration": 37.339,
+          "src": "/videos/video-03/catercalcpro-kitchen-tablets-v7.mp4",
+          "duration": 36.639,
           "paused": false,
-          "currentTime": 1.45169,
+          "currentTime": 1.441693,
           "captions": {
             "mode": "showing",
             "label": "English",
@@ -95,5 +95,5 @@
       }
     }
   ],
-  "at": "2026-12-05T01:43:04.331Z"
+  "at": "2026-12-05T02:05:43.420Z"
 }
