@@ -57,6 +57,9 @@ interface RecipeCostData {
   costPerServing: number;
   servings: number;
   ingredients: CostBreakdown[];
+  costingComplete?: boolean;
+  conversionErrorCount?: number;
+  unpricedIngredientCount?: number;
 }
 
 export default function CostCalculator() {
@@ -98,9 +101,35 @@ export default function CostCalculator() {
 
   useEffect(() => {
     if (calculation) {
-      setCostData(calculation);
+      const servings = Number(calculation.targetServings || targetServings) || 1;
+      setCostData({
+        recipeName: calculation.name,
+        totalCost: Number(calculation.knownSubtotal ?? calculation.totalCost ?? 0),
+        costPerServing:
+          calculation.costPerServing != null
+            ? Number(calculation.costPerServing)
+            : calculation.costingComplete
+              ? Number(calculation.totalCost || 0) / servings
+              : 0,
+        servings,
+        ingredients: (calculation.ingredients || []).map((ing: any) => ({
+          ingredientName: ing.name,
+          quantity: ing.scaledQuantity,
+          unit: ing.unit,
+          costPerUnit: ing.costPerUnit,
+          totalCost: ing.lineCost ?? ing.totalCost ?? 0,
+          percentage: 0,
+        })),
+        costingComplete: Boolean(calculation.costingComplete),
+        conversionErrorCount: calculation.conversionErrorCount ?? 0,
+        unpricedIngredientCount: calculation.unpricedIngredientCount ?? 0,
+      } as RecipeCostData & {
+        costingComplete?: boolean;
+        conversionErrorCount?: number;
+        unpricedIngredientCount?: number;
+      });
     }
-  }, [calculation]);
+  }, [calculation, targetServings]);
 
   const calculateSellingPrice = (cost: number, margin: number) => {
     return cost / (1 - margin / 100);
@@ -210,11 +239,22 @@ export default function CostCalculator() {
 
       {/* Cost Summary */}
       {costData && (
+        <>
+        {costData.costingComplete === false && (
+          <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md p-3 mb-4">
+            Known ingredient subtotal only ({costData.unpricedIngredientCount ?? 0} unpriced
+            {(costData.conversionErrorCount ?? 0) > 0
+              ? `, ${costData.conversionErrorCount} unit conversion issue(s)`
+              : ""}
+            ). Missing prices are not treated as zero.
+          </p>
+        )}
+        <h2 className="sr-only">Cost summary</h2>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium text-gray-600">
-                Total Cost
+                {costData.costingComplete ? "Total Cost" : "Known Subtotal"}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -237,7 +277,9 @@ export default function CostCalculator() {
               <div className="flex items-center space-x-2">
                 <Scale className="h-5 w-5 text-blue-600" />
                 <span className="text-2xl font-bold text-blue-600">
-                  {formatCurrency(costData.costPerServing)}
+                  {costData.costingComplete === false
+                    ? "Incomplete"
+                    : formatCurrency(costData.costPerServing)}
                 </span>
               </div>
             </CardContent>
@@ -280,6 +322,7 @@ export default function CostCalculator() {
             </CardContent>
           </Card>
         </div>
+        </>
       )}
 
       {/* Ingredient Breakdown */}

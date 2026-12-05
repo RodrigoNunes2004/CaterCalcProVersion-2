@@ -135,14 +135,30 @@ const api = {
   ): Promise<{
     originalCost: number;
     scaledCost: number;
-    costPerServing: number;
+    totalCost: number;
+    knownSubtotal: number;
+    costPerServing: number | null;
+    costingComplete: boolean;
+    costingStatus?: string;
+    pricedIngredientCount?: number;
+    unpricedIngredientCount?: number;
+    conversionErrorCount?: number;
     scaleFactor: number;
+    targetServings?: number;
     ingredients: Array<{
+      id?: string;
       name: string;
       originalQuantity: number;
       scaledQuantity: number;
       unit: string;
-      cost: number;
+      priceUnit?: string;
+      costPerUnit?: number;
+      totalCost?: number;
+      lineCost?: number | null;
+      priced?: boolean;
+      conversionStatus?: string;
+      costingWarning?: string | null;
+      cost?: number;
     }>;
   }> => {
     const response = await fetch(`/api/recipes/${id}/calculate`, {

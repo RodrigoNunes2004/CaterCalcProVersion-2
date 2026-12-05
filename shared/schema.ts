@@ -58,9 +58,16 @@ export const recipes = pgTable("recipes", {
   category: varchar("category", { length: 50 }).default("main"), // appetizer, main, dessert, beverage
   prepTime: integer("prep_time"), // in minutes
   cookTime: integer("cook_time"), // in minutes
+  passivePrepTime: integer("passive_prep_time"),
   isSubRecipe: boolean("is_sub_recipe").default(false),
   isAIGenerated: boolean("is_ai_generated").default(false),
   aiPrompt: text("ai_prompt"),
+  aiApprovalStatus: varchar("ai_approval_status", { length: 20 }).default("approved"),
+  aiCostingStatus: varchar("ai_costing_status", { length: 20 }).default("complete"),
+  cuisine: varchar("cuisine", { length: 80 }),
+  serviceStyle: varchar("service_style", { length: 80 }),
+  recipeImageUrl: text("recipe_image_url"),
+  recipeImageSource: varchar("recipe_image_source", { length: 30 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

@@ -1,9 +1,11 @@
 import { drizzle } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
-import { eq, like, ilike, desc, asc, and, or, count, sql } from "drizzle-orm";
+import { eq, like, ilike, desc, asc, and, or, count, sql, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import * as schema from "../shared/schema.js";
 import { ensureAuthTables, ensureOrganizationIdColumns } from "./lib/ensureAuthTables.js";
+import { computeIngredientLineCost, roundMoney2 } from "./lib/recipeLineCost.js";
+import { computeRecipeCostsFromIngredientLines } from "./lib/recipeCostComputation.js";
 import {
   recipes,
   ingredients,
@@ -490,6 +492,27 @@ async function ensureAdvancedFeatureTables() {
   `);
   await db.execute(sql`
     ALTER TABLE "recipes" ADD COLUMN IF NOT EXISTS "ai_prompt" text;
+  `);
+  await db.execute(sql`
+    ALTER TABLE "recipes" ADD COLUMN IF NOT EXISTS "passive_prep_time" integer;
+  `);
+  await db.execute(sql`
+    ALTER TABLE "recipes" ADD COLUMN IF NOT EXISTS "ai_approval_status" varchar(20) DEFAULT 'approved';
+  `);
+  await db.execute(sql`
+    ALTER TABLE "recipes" ADD COLUMN IF NOT EXISTS "ai_costing_status" varchar(20) DEFAULT 'complete';
+  `);
+  await db.execute(sql`
+    ALTER TABLE "recipes" ADD COLUMN IF NOT EXISTS "cuisine" varchar(80);
+  `);
+  await db.execute(sql`
+    ALTER TABLE "recipes" ADD COLUMN IF NOT EXISTS "service_style" varchar(80);
+  `);
+  await db.execute(sql`
+    ALTER TABLE "recipes" ADD COLUMN IF NOT EXISTS "recipe_image_url" text;
+  `);
+  await db.execute(sql`
+    ALTER TABLE "recipes" ADD COLUMN IF NOT EXISTS "recipe_image_source" varchar(30);
   `);
 }
 
@@ -1309,6 +1332,10 @@ async function ensureOperationalExtensionTables() {
       "updated_at" timestamp DEFAULT now() NOT NULL
     );
   `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS pos_connections_org_provider_external_location_unique
+    ON "pos_connections" ("organization_id", "provider", "external_location_id");
+  `);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "pos_sales_events" (
@@ -1323,6 +1350,10 @@ async function ensureOperationalExtensionTables() {
       "raw_event_json" text NOT NULL DEFAULT '{}',
       "created_at" timestamp DEFAULT now() NOT NULL
     );
+  `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS pos_sales_events_org_external_event_unique
+    ON "pos_sales_events" ("organization_id", "external_event_id");
   `);
 
   await db.execute(sql`
@@ -1339,6 +1370,10 @@ async function ensureOperationalExtensionTables() {
       "created_at" timestamp DEFAULT now() NOT NULL,
       "updated_at" timestamp DEFAULT now() NOT NULL
     );
+  `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS pos_depletion_mappings_org_location_item_modifier_unique
+    ON "pos_depletion_mappings" ("organization_id", "location_id", "menu_item_key", "modifier_key");
   `);
 
   await db.execute(sql`
@@ -1371,6 +1406,10 @@ async function ensureOperationalExtensionTables() {
       "updated_at" timestamp DEFAULT now() NOT NULL
     );
   `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS corporate_portal_accounts_org_client_email_unique
+    ON "corporate_portal_accounts" ("organization_id", "client_email");
+  `);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "corporate_orders" (
@@ -1389,6 +1428,10 @@ async function ensureOperationalExtensionTables() {
       "created_at" timestamp DEFAULT now() NOT NULL,
       "updated_at" timestamp DEFAULT now() NOT NULL
     );
+  `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS corporate_orders_org_order_number_unique
+    ON "corporate_orders" ("organization_id", "order_number");
   `);
 
   await db.execute(sql`
@@ -1421,6 +1464,10 @@ async function ensureOperationalExtensionTables() {
       "updated_at" timestamp DEFAULT now() NOT NULL
     );
   `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS dispatch_manifests_org_tracking_ref_unique
+    ON "dispatch_manifests" ("organization_id", "tracking_ref");
+  `);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "enterprise_extensions" (
@@ -1437,6 +1484,10 @@ async function ensureOperationalExtensionTables() {
       "updated_at" timestamp DEFAULT now() NOT NULL
     );
   `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS enterprise_extensions_org_extension_key_unique
+    ON "enterprise_extensions" ("organization_id", "extension_key");
+  `);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "enterprise_feature_flags" (
@@ -1449,6 +1500,10 @@ async function ensureOperationalExtensionTables() {
       "created_at" timestamp DEFAULT now() NOT NULL,
       "updated_at" timestamp DEFAULT now() NOT NULL
     );
+  `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS enterprise_feature_flags_org_flag_key_unique
+    ON "enterprise_feature_flags" ("organization_id", "flag_key");
   `);
 
   await db.execute(sql`
@@ -1562,8 +1617,12 @@ export const storage = {
       .leftJoin(recipes, eq(recipeSubRecipes.subRecipeId, recipes.id))
       .where(eq(recipeSubRecipes.parentRecipeId, id));
 
+    return this.mapRecipeWithRelations(recipe[0], recipeIngreds, subRecipes);
+  },
+
+  mapRecipeWithRelations(recipeRow: any, recipeIngreds: any[], subRecipes: any[]) {
     return {
-      ...recipe[0],
+      ...recipeRow,
       ingredients: recipeIngreds.map((ri: any) => ({
         id: ri.recipe_ingredients.id,
         recipeId: ri.recipe_ingredients.recipeId,
@@ -1583,6 +1642,53 @@ export const storage = {
         subRecipe: sr.recipes!,
       })),
     };
+  },
+
+  async batchLoadRecipeIngredientLines(recipeIds: string[], organizationId: string) {
+    const map = new Map<string, any[]>();
+    if (!recipeIds.length) return map;
+
+    const rows = await db
+      .select()
+      .from(recipeIngredients)
+      .innerJoin(recipes, eq(recipeIngredients.recipeId, recipes.id))
+      .leftJoin(ingredients, eq(recipeIngredients.ingredientId, ingredients.id))
+      .where(
+        and(
+          eq(recipes.organizationId, organizationId),
+          inArray(recipeIngredients.recipeId, recipeIds)
+        )
+      );
+
+    for (const row of rows) {
+      const recipeId = String(row.recipe_ingredients.recipeId);
+      const list = map.get(recipeId) || [];
+      list.push({
+        ingredientId: row.recipe_ingredients.ingredientId,
+        quantity: row.recipe_ingredients.quantity,
+        unit: row.recipe_ingredients.unit,
+        notes: row.recipe_ingredients.notes,
+        ingredient: row.ingredients,
+      });
+      map.set(recipeId, list);
+    }
+
+    return map;
+  },
+
+  async recipeIdsWithSubRecipes(recipeIds: string[]): Promise<Set<string>> {
+    const parents = new Set<string>();
+    if (!recipeIds.length) return parents;
+
+    const rows = await db
+      .select({ parentRecipeId: recipeSubRecipes.parentRecipeId })
+      .from(recipeSubRecipes)
+      .where(inArray(recipeSubRecipes.parentRecipeId, recipeIds));
+
+    for (const row of rows) {
+      parents.add(String(row.parentRecipeId));
+    }
+    return parents;
   },
 
   async createRecipe(data: InsertRecipe & { organizationId: string }): Promise<any> {
@@ -1773,6 +1879,98 @@ export const storage = {
       .from(inventory)
       .where(eq(inventory.organizationId, organizationId))
       .orderBy(asc(inventory.name));
+  },
+
+  async getInventoryItemsPage(
+    organizationId: string,
+    options: {
+      search?: string;
+      location?: string;
+      category?: string;
+      limit: number;
+      offset: number;
+    }
+  ): Promise<{ items: any[]; total: number }> {
+    const clauses = [eq(inventory.organizationId, organizationId)];
+    const search = (options.search || "").trim();
+    const location = (options.location || "").trim();
+    const category = (options.category || "").trim();
+
+    if (search) {
+      const likeQuery = `%${search}%`;
+      clauses.push(
+        or(
+          ilike(inventory.name, likeQuery),
+          ilike(inventory.category, likeQuery),
+          ilike(inventory.supplier, likeQuery),
+          ilike(inventory.location, likeQuery)
+        ) as any
+      );
+    }
+    if (location && location !== "all") {
+      clauses.push(eq(inventory.location, location));
+    }
+    if (category && category !== "all") {
+      clauses.push(eq(inventory.category, category));
+    }
+
+    const whereExpr = and(...clauses);
+    const items = await db
+      .select()
+      .from(inventory)
+      .where(whereExpr)
+      .orderBy(asc(inventory.name))
+      .limit(options.limit)
+      .offset(options.offset);
+
+    const [{ value: totalRaw }] = await db
+      .select({ value: count() })
+      .from(inventory)
+      .where(whereExpr);
+
+    return { items, total: Number(totalRaw || 0) };
+  },
+
+  async getInventoryLocationsSummary(
+    organizationId: string
+  ): Promise<Array<{ location: string; count: number; totalStock: number }>> {
+    const rows = await db
+      .select({
+        location: inventory.location,
+        count: count(),
+        totalStock: sql<string>`COALESCE(SUM(${inventory.currentStock}), 0)`,
+      })
+      .from(inventory)
+      .where(eq(inventory.organizationId, organizationId))
+      .groupBy(inventory.location)
+      .orderBy(asc(inventory.location));
+
+    return rows.map((r) => ({
+      location: String(r.location || "Storage"),
+      count: Number(r.count || 0),
+      totalStock: Number(r.totalStock || 0),
+    }));
+  },
+
+  async findInventoryItemByNaturalKey(
+    organizationId: string,
+    name: string,
+    location: string,
+    unit: string
+  ): Promise<any | null> {
+    const rows = await db
+      .select()
+      .from(inventory)
+      .where(
+        and(
+          eq(inventory.organizationId, organizationId),
+          eq(inventory.name, name),
+          eq(inventory.location, location),
+          eq(inventory.unit, unit)
+        )
+      )
+      .limit(1);
+    return rows[0] || null;
   },
 
   async deleteInventoryItem(id: string, organizationId: string): Promise<boolean> {
@@ -2455,46 +2653,17 @@ export const storage = {
       targetServings = params.guestCount * servingsPerGuest;
     }
 
-    const scaleFactor = targetServings / originalServings;
+    const baseCalc = computeRecipeCostsFromIngredientLines({
+      originalServings,
+      targetServings,
+      lines: recipe.ingredients || [],
+    });
 
-    const ingredients: Array<{
-      id: string;
-      name: string;
-      originalQuantity: number;
-      scaledQuantity: number;
-      unit: string;
-      costPerUnit: number;
-      totalCost: number;
-      notes?: string;
-    }> = [];
-
-    let originalCost = 0;
-    let scaledCost = 0;
-
-    if (recipe.ingredients && recipe.ingredients.length > 0) {
-      for (const ri of recipe.ingredients) {
-        const quantity = parseFloat(String(ri.quantity)) || 0;
-        const costPerUnit = parseFloat(
-          String(ri.ingredient?.costPerUnit ?? 0)
-        ) || 0;
-        const scaledQuantity = Math.round(quantity * scaleFactor * 10000) / 10000;
-        const totalCost = scaledQuantity * costPerUnit;
-
-        originalCost += quantity * costPerUnit;
-        scaledCost += totalCost;
-
-        ingredients.push({
-          id: ri.ingredientId ?? ri.ingredient?.id,
-          name: ri.ingredient?.name ?? "Unknown",
-          originalQuantity: quantity,
-          scaledQuantity,
-          unit: ri.unit ?? ri.ingredient?.defaultUnit ?? "",
-          costPerUnit,
-          totalCost,
-          notes: ri.notes ?? undefined,
-        });
-      }
-    }
+    let originalCost = baseCalc.originalCost;
+    let scaledCost = baseCalc.scaledCost;
+    let costingComplete = baseCalc.costingComplete;
+    let costingStatus = baseCalc.costingStatus;
+    const ingredients = baseCalc.ingredients;
 
     // Add sub-recipe costs (sub-recipes used as ingredients)
     if (recipe.subRecipes && recipe.subRecipes.length > 0) {
@@ -2503,7 +2672,7 @@ export const storage = {
         if (subRecipe) {
           const subQuantity = parseFloat(String(sr.quantity)) || 0;
           const subServings = Number(subRecipe.servings) || 1;
-          const subTargetServings = subQuantity * subServings * scaleFactor;
+          const subTargetServings = subQuantity * subServings * baseCalc.scaleFactor;
           const subCostResult = await this.calculateRecipeCosts(subRecipe.id, {
             organizationId: params.organizationId,
             targetServings: subTargetServings,
@@ -2511,21 +2680,33 @@ export const storage = {
           if (subCostResult) {
             originalCost += subCostResult.originalCost * subQuantity;
             scaledCost += subCostResult.scaledCost;
+            if (!subCostResult.costingComplete) {
+              costingComplete = false;
+              costingStatus = "partial";
+            }
           }
         }
       }
     }
 
-    const costPerServing = targetServings > 0 ? scaledCost / targetServings : 0;
+    const knownSubtotal = baseCalc.knownSubtotal;
+    const costPerServing =
+      costingComplete && targetServings > 0 ? scaledCost / targetServings : null;
 
     return {
       id: recipeId,
       name: recipe.name,
-      originalCost,
-      scaledCost,
-      totalCost: scaledCost, // alias for frontend compatibility
-      costPerServing,
-      scaleFactor,
+      originalCost: roundMoney2(originalCost),
+      scaledCost: roundMoney2(scaledCost),
+      totalCost: roundMoney2(scaledCost),
+      knownSubtotal: roundMoney2(knownSubtotal),
+      costPerServing: costPerServing != null ? roundMoney2(costPerServing) : null,
+      costingComplete,
+      costingStatus,
+      pricedIngredientCount: baseCalc.pricedIngredientCount,
+      unpricedIngredientCount: baseCalc.unpricedIngredientCount,
+      conversionErrorCount: baseCalc.conversionErrorCount,
+      scaleFactor: baseCalc.scaleFactor,
       originalServings,
       targetServings,
       ingredients,
@@ -2581,18 +2762,39 @@ export const storage = {
       const baseCost = Number(calc.totalCost) || 0;
       let adjustedCost = 0;
 
+      let inventoryOverlayComplete = true;
+
       for (const ingredient of calc.ingredients || []) {
         const ingredientName = String(ingredient.name || "");
         const quantity = Number(ingredient.scaledQuantity) || 0;
-        const fallbackUnitCost = Number(ingredient.costPerUnit) || 0;
+        const recipeUnit = String(ingredient.unit || "");
         const inv = inventoryByName.get(normalizeName(ingredientName));
         const invUnitCost = Number(inv?.pricePerUnit ?? inv?.price_per_unit ?? 0) || 0;
-        const unitCost = invUnitCost > 0 ? invUnitCost : fallbackUnitCost;
-        adjustedCost += quantity * unitCost;
+        const invUnit = String(inv?.unit || "");
+
+        if (inv && invUnitCost > 0 && invUnit) {
+          const overlayLine = computeIngredientLineCost({
+            quantity,
+            recipeUnit,
+            unitPrice: invUnitCost,
+            priceUnit: invUnit,
+          });
+          if (overlayLine.conversionStatus === "ok" && overlayLine.lineCost != null) {
+            adjustedCost += overlayLine.lineCost;
+          } else {
+            inventoryOverlayComplete = false;
+            if (ingredient.lineCost != null && ingredient.conversionStatus === "ok") {
+              adjustedCost += ingredient.lineCost;
+            }
+          }
+        } else if (ingredient.lineCost != null && ingredient.conversionStatus === "ok") {
+          adjustedCost += ingredient.lineCost;
+        } else {
+          inventoryOverlayComplete = false;
+        }
       }
 
-      // Fallback to recipe base if we don't have useful ingredient details.
-      if (!Number.isFinite(adjustedCost) || adjustedCost <= 0) {
+      if (!inventoryOverlayComplete || !Number.isFinite(adjustedCost)) {
         adjustedCost = baseCost;
       }
 
@@ -2882,6 +3084,33 @@ export const storage = {
       page,
       limit,
     };
+  },
+
+  async getMenuRecipeIds(menuId: string, organizationId: string): Promise<string[]> {
+    const [menu] = await db
+      .select({ id: menus.id })
+      .from(menus)
+      .where(and(eq(menus.id, menuId), eq(menus.organizationId, organizationId)))
+      .limit(1);
+    if (!menu) return [];
+
+    const rows = await db
+      .select({ recipeId: menuRecipes.recipeId })
+      .from(menuRecipes)
+      .where(eq(menuRecipes.menuId, menuId))
+      .orderBy(asc(menuRecipes.order));
+
+    return rows.map((r) => String(r.recipeId));
+  },
+
+  async getLatestEventQuote(eventId: string, organizationId: string) {
+    const [quote] = await db
+      .select()
+      .from(eventQuotes)
+      .where(and(eq(eventQuotes.eventId, eventId), eq(eventQuotes.organizationId, organizationId)))
+      .orderBy(desc(eventQuotes.version))
+      .limit(1);
+    return quote || null;
   },
 
   async getMenu(id: string, organizationId: string): Promise<any> {

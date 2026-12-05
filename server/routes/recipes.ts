@@ -15,6 +15,7 @@ import {
 } from "../../shared/schema.js";
 import { eq, desc } from "drizzle-orm";
 import { calculateRecipeCost } from "../services/pricingEngine.js";
+import { enrichRecipeListWithCosting } from "../services/recipeListCosting.js";
 
 const router = Router();
 router.use(authMiddleware, requireBillingAccess);
@@ -40,7 +41,15 @@ router.get("/recipes", async (req: AuthRequest, res) => {
       category,
     });
 
-    res.json(allRecipes);
+    const recipesWithCosting = await enrichRecipeListWithCosting(
+      orgId,
+      allRecipes.recipes as Array<{ id: string; servings?: number | null }>
+    );
+
+    res.json({
+      ...allRecipes,
+      recipes: recipesWithCosting,
+    });
   } catch (error: any) {
     console.error("Error fetching recipes:", error);
     const msg = String(error?.message || "");
