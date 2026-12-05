@@ -38,6 +38,7 @@ import { usePlanAccess } from "@/hooks/usePlanAccess";
 import PlanBadge from "@/components/PlanBadge";
 import { getSupportEmail } from "@/lib/supportContact";
 import CaterCalcLogo from "@/components/CaterCalcLogo";
+import LandingWalkthroughVideo from "@/components/LandingWalkthroughVideo";
 
 // High-resolution culinary and kitchen photography assets
 import heroChefImg from "@/assets/images/catercalc_hero_chef_1789008654809.jpg";
@@ -62,47 +63,59 @@ export default function LandingPage() {
       title: "Introducing CaterCalc Pro",
       category: "Platform Tour",
       badgeColor: "text-orange-400 bg-orange-950/70 border-orange-800/80",
-      duration: "0:12 min",
-      videoUrl: "/videos/catercalc_platform_tour.mp4",
-      poster: recipePlatingImg,
-      tagline: "Dynamic Recipe Scaling & Station Breakdown",
-      description: "Tour recipe scaling from 24 to 350 banquet covers, automated edible portion (EP) yield factoring, and synchronized garde-manger station sheets.",
+      duration: "1:11 min",
+      videoUrl: "/videos/video-01/catercalcpro-introducing-final-v3.mp4",
+      poster: "/videos/video-01/catercalcpro-introducing-final-v3-poster.png",
+      captionsUrl: "/videos/video-01/catercalcpro-introducing-final-v3.vtt",
+      posterOnlyOnCard: true,
+      autoPlayInModal: false,
+      tagline: "Culinary operations, measured",
+      description:
+        "Bring your recipes, menus, events and business performance together in one place — from costing and menus to events, inventory, purchasing, and AI-assisted recipe drafts for professional review.",
       highlights: [
-        "Dynamic 1-Click Guest Scaling (24 → 350 Covers)",
-        "Automatic Edible Portion (EP) Yield Accounting",
-        "Station Prep Pull Sheets & Allergen Separation",
+        "Recipes, menus, events and operations in one platform",
+        "Food costing, scaling and informed menu pricing",
+        "Inventory, prep lists and supplier purchasing connected",
       ],
     },
     {
-      id: "variance",
-      title: "CaterCalc in 60 Seconds",
-      category: "Cost Control",
+      id: "recipe-costing",
+      title: "Recipe Costing & Guest Scaling",
+      category: "Recipe Costing",
       badgeColor: "text-emerald-400 bg-emerald-950/70 border-emerald-800/80",
-      duration: "0:12 min",
-      videoUrl: "/videos/catercalc_food_cost_variance.mp4",
-      poster: posTerminalImg,
-      tagline: "Live POS Depletion & Food Cost Protection",
-      description: "Watch CaterCalc deplete inventory line-items as kitchen tickets ring up, exposing unrecorded shrinkage and protecting operating margins in real-time.",
+      duration: "1:00 min",
+      videoUrl: "/videos/video-02/catercalcpro-recipe-costing-review-v4.mp4",
+      poster: "/videos/video-02/catercalcpro-recipe-costing-review-v4-poster.png",
+      captionsUrl: "/videos/video-02/catercalcpro-recipe-costing-review-v4.vtt",
+      posterOnlyOnCard: true,
+      autoPlayInModal: false,
+      tagline: "From ingredient batch costs to gala-menu margin",
+      description:
+        "Follow Angus Ribeye batch costing, guest scaling, and Premium Corporate Gala menu pricing insight — quoted revenue, food cost per guest, and gross margin using live Harbour & Flame demo data.",
       highlights: [
-        "Real-Time POS Depletion Tracking per Order",
-        "4.8% Average Reduction in Food Cost Variance",
-        "Instant Shrinkage, Comps & Spoilage Alerts",
+        "NZ$151.30 batch cost with scaling to service covers",
+        "Five-dish gala menu with default menu batch total",
+        "Summer Corporate Gala 2027 pricing insight (120 guests)",
       ],
     },
     {
       id: "tablet",
-      title: "Overview for Kitchen Tablets",
-      category: "Kitchen Hardware",
+      title: "CaterCalcPro for Kitchen Tablets",
+      category: "Kitchen Tablets",
       badgeColor: "text-blue-400 bg-blue-950/70 border-blue-800/80",
-      duration: "0:12 min",
-      videoUrl: "/videos/catercalc_kitchen_tablet.mp4",
-      poster: heroStocktakeBgImg,
-      tagline: "Rugged Tablet Mode for Cold Storage & Line Cooks",
-      description: "Built for busy stainless-steel line prep and walk-in cold rooms with 100% zero-signal offline sync and rapid barcode scanning.",
+      duration: "0:37 min",
+      videoUrl: "/videos/video-03/catercalcpro-kitchen-tablets-v5.mp4",
+      poster: "/videos/video-03/catercalcpro-kitchen-tablets-v5-poster.png",
+      captionsUrl: "/videos/video-03/catercalcpro-kitchen-tablets-v5.vtt",
+      posterOnlyOnCard: true,
+      autoPlayInModal: false,
+      tagline: "Menu, scaled recipes, prep lists and stock on the line",
+      description:
+        "Walk through Summer Corporate Gala 2027 on a kitchen tablet: open the gala menu, scale Angus Ribeye to 120 portions, generate the prep list, and check Angus Ribeye on-hand inventory — real Harbour & Flame demo footage.",
       highlights: [
-        "100% Offline Cold Room Sync (Zero Signal Loss)",
-        "Sub-15 Minute Complete Walk-In Cycle Counts",
-        "Integrated Cold-Chain Temperature Status",
+        "Event and Premium Corporate Gala menu on tablet",
+        "Ribeye scaled to 120 with updated ingredient quantities",
+        "Gala prep list and inventory on-hand in one flow",
       ],
     },
   ];
@@ -589,21 +602,31 @@ export default function LandingPage() {
                     onClick={() => setSelectedPreviewVideo(vid.id)}
                   >
                     <div>
-                      <div className="relative w-full aspect-[16/9] sm:h-36 md:h-32 lg:h-36 rounded-lg overflow-hidden border border-stone-800 shrink-0 mb-3.5 bg-stone-900">
-                        {/* Real video preview playing smoothly on hover */}
-                        <video
-                          src={vid.videoUrl}
-                          poster={vid.poster}
-                          muted
-                          playsInline
-                          loop
-                          onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.pause();
-                            e.currentTarget.currentTime = 0;
-                          }}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
+                      <div className="relative w-full aspect-video sm:h-36 md:h-32 lg:h-36 rounded-lg overflow-hidden border border-stone-800 shrink-0 mb-3.5 bg-stone-900">
+                        {vid.posterOnlyOnCard ? (
+                          <img
+                            src={vid.poster}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        ) : (
+                          <video
+                            src={vid.videoUrl}
+                            poster={vid.poster}
+                            muted
+                            playsInline
+                            loop
+                            preload="none"
+                            onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.pause();
+                              e.currentTarget.currentTime = 0;
+                            }}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        )}
                         <div className="absolute inset-0 bg-black/35 group-hover:bg-black/10 transition-colors flex items-center justify-center pointer-events-none">
                           <div className="relative flex items-center justify-center">
                             <span className="absolute inset-0 rounded-full bg-orange-500 animate-ping opacity-25" />
@@ -1586,15 +1609,26 @@ export default function LandingPage() {
               {/* Real Video Player */}
               <div className="p-4 sm:p-6 space-y-4">
                 <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-stone-800/90 bg-black shadow-2xl">
-                  <video
-                    key={activeVideo.videoUrl}
-                    src={activeVideo.videoUrl}
-                    poster={activeVideo.poster}
-                    controls
-                    autoPlay
-                    playsInline
-                    className="w-full h-full object-cover"
-                  />
+                  {activeVideo.captionsUrl ? (
+                    <LandingWalkthroughVideo
+                      src={activeVideo.videoUrl}
+                      poster={activeVideo.poster}
+                      captionsSrc={activeVideo.captionsUrl}
+                      title={activeVideo.title}
+                      autoPlay={activeVideo.autoPlayInModal ?? false}
+                    />
+                  ) : (
+                    <video
+                      key={activeVideo.videoUrl}
+                      src={activeVideo.videoUrl}
+                      poster={activeVideo.poster}
+                      controls
+                      autoPlay
+                      playsInline
+                      preload="metadata"
+                      className="w-full h-full object-contain bg-black"
+                    />
+                  )}
                 </div>
 
                 {/* Key Highlights */}
