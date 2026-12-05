@@ -1,6 +1,6 @@
 # Recipe costing regression results
 
-**Branch:** `fix/p0-recipe-costing-integrity`  
+**Branch:** `fix/p0-recipe-costing-pr` (PR #5)  
 **Last verified:** 2026-12-05 (local)
 
 ## Commands
