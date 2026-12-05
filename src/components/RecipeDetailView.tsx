@@ -25,6 +25,7 @@ import {
   Shield,
 } from "lucide-react";
 import { useKitchenRole } from "@/hooks/useKitchenRole";
+import { useRecipeCosts } from "@/hooks/useRecipes";
 import type { RecipeWithIngredients } from "../../shared/schema";
 
 interface RecipeDetailViewProps {
@@ -48,17 +49,29 @@ export default function RecipeDetailView({
 
   const scaleFactor = guestCount / (Number(recipe.servings) || 1);
 
-  // Calculate total cost from ingredients
-  const totalCost = recipe.ingredients.reduce((sum, recipeIngredient) => {
-    const quantity = parseFloat(String(recipeIngredient.quantity));
-    const costPerUnit = parseFloat(
-      String(recipeIngredient.ingredient.costPerUnit)
-    );
-    return sum + quantity * costPerUnit;
-  }, 0);
+  const { data: costCalc } = useRecipeCosts(String(recipe.id), {
+    targetServings: guestCount,
+  });
 
-  const scaledCost = totalCost * scaleFactor;
-  const costPerServing = guestCount > 0 ? scaledCost / guestCount : 0;
+  const costingComplete = costCalc?.costingComplete ?? false;
+  const knownSubtotal = Number(costCalc?.knownSubtotal ?? costCalc?.totalCost ?? 0);
+  const scaledCost = knownSubtotal;
+  const costPerServing =
+    costCalc?.costPerServing != null
+      ? Number(costCalc.costPerServing)
+      : costingComplete && guestCount > 0
+        ? knownSubtotal / guestCount
+        : null;
+  const batchKnownSubtotal =
+    guestCount === (Number(recipe.servings) || 1)
+      ? knownSubtotal
+      : knownSubtotal / scaleFactor;
+
+  const aiApprovalStatus = String((recipe as { aiApprovalStatus?: string }).aiApprovalStatus || "approved");
+  const aiCostingStatus = String((recipe as { aiCostingStatus?: string }).aiCostingStatus || "complete");
+  const costingIncomplete = !costingComplete || aiCostingStatus !== "complete";
+  const unpricedCount = costCalc?.unpricedIngredientCount ?? 0;
+  const conversionErrors = costCalc?.conversionErrorCount ?? 0;
 
   const getCategoryColor = (category: string) => {
     const colors = {
@@ -108,6 +121,15 @@ export default function RecipeDetailView({
               >
                 {String(recipe.category) || "main"}
               </Badge>
+              {(recipe as { isAIGenerated?: boolean }).isAIGenerated && (
+                <Badge variant="secondary">AI</Badge>
+              )}
+              {(recipe as { isAIGenerated?: boolean }).isAIGenerated &&
+                aiApprovalStatus !== "approved" && (
+                  <Badge variant="outline" className="border-amber-500 text-amber-700">
+                    Draft — not approved for menus
+                  </Badge>
+                )}
             </h1>
             {recipe.description && (
               <p className="text-muted-foreground mt-1">
@@ -186,16 +208,34 @@ export default function RecipeDetailView({
                 </div>
                 {canViewCosts ? (
                   <>
+                    {costingIncomplete && (
+                      <p className="text-xs text-amber-700 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-md space-y-1">
+                        <span className="block font-medium">Costing incomplete</span>
+                        <span className="block">
+                          Known ingredient subtotal only — unpriced lines are not treated as free.
+                        </span>
+                        {unpricedCount > 0 && (
+                          <span className="block">Unpriced ingredients: {unpricedCount}</span>
+                        )}
+                        {conversionErrors > 0 && (
+                          <span className="block">Unit conversion issues: {conversionErrors}</span>
+                        )}
+                      </p>
+                    )}
                     <div className="flex justify-between items-center">
-                      <span className="text-sm font-medium">Total Cost</span>
+                      <span className="text-sm font-medium">
+                        {costingComplete ? "Total cost" : "Known ingredient subtotal"}
+                      </span>
                       <span className="font-semibold text-green-600">
-                        ${totalCost.toFixed(2)}
+                        ${batchKnownSubtotal.toFixed(2)}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm font-medium">Cost per Serving</span>
                       <span className="font-semibold text-green-600">
-                        ${(totalCost / (Number(recipe.servings) || 1)).toFixed(2)}
+                        {costPerServing != null && costingComplete
+                          ? `$${costPerServing.toFixed(2)}`
+                          : "Incomplete"}
                       </span>
                     </div>
                   </>
@@ -268,7 +308,8 @@ export default function RecipeDetailView({
                           New Total Cost
                         </span>
                         <span className="font-semibold text-orange-600 dark:text-orange-400">
-                          ${scaledCost.toFixed(2)}
+                          ${knownSubtotal.toFixed(2)}
+                          {!costingComplete && " (partial)"}
                         </span>
                       </div>
                       <div className="flex justify-between items-center text-sm">
@@ -276,7 +317,9 @@ export default function RecipeDetailView({
                           Cost per Guest
                         </span>
                         <span className="font-semibold text-orange-600 dark:text-orange-400">
-                          ${costPerServing.toFixed(2)}
+                          {costPerServing != null && costingComplete
+                            ? `$${costPerServing.toFixed(2)}`
+                            : "Incomplete"}
                         </span>
                       </div>
                     </>
@@ -319,10 +362,17 @@ export default function RecipeDetailView({
                     String(recipeIngredient.quantity)
                   );
                   const scaledQuantity = originalQuantity * scaleFactor;
-                  const cost =
-                    parseFloat(
-                      String(recipeIngredient.ingredient.costPerUnit)
-                    ) * scaledQuantity;
+                  const calcLine = costCalc?.ingredients?.find(
+                    (line: { id?: string; name?: string }) =>
+                      String(line.id) === String(recipeIngredient.ingredientId) ||
+                      line.name === recipeIngredient.ingredient?.name
+                  );
+                  const lineCost =
+                    calcLine?.lineCost != null
+                      ? Number(calcLine.lineCost)
+                      : calcLine?.totalCost != null
+                        ? Number(calcLine.totalCost)
+                        : null;
 
                   return (
                     <div
@@ -346,7 +396,7 @@ export default function RecipeDetailView({
                       {canViewCosts ? (
                         <div className="text-right">
                           <div className="font-semibold text-green-600 dark:text-green-400">
-                            ${cost.toFixed(2)}
+                            {lineCost != null ? `$${lineCost.toFixed(2)}` : "Unpriced"}
                           </div>
                           <div className="text-xs text-muted-foreground">
                             $
