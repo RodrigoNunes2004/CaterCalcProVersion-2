@@ -75,7 +75,7 @@ Screenshots: `docs/devtools-removal-screenshots/` and `docs/marketing-video-debu
 | Message | Hash |
 |---------|------|
 | `fix(db): reconcile migration chain and verify Neon development schema` | `0c7b26d` |
-| `fix(ui): permanently remove React Query Devtools from all environments` | `7652195` |
+| `fix(ui): permanently remove React Query Devtools from all environments` | `d1f74b0` |
 
 ## Explicit non-claims
 
