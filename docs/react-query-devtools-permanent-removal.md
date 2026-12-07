@@ -76,6 +76,24 @@ Screenshots: `docs/devtools-removal-screenshots/` and `docs/marketing-video-debu
 |---------|------|
 | `fix(db): reconcile migration chain and verify Neon development schema` | `0c7b26d` |
 | `fix(ui): permanently remove React Query Devtools from all environments` | `d1f74b0` |
+| `docs: correct Devtools removal commit hash after amend` | `5d2359f` |
+
+## GitHub Actions
+
+| Check | Result |
+|-------|--------|
+| CI `verify` on `5d2359f` | **success** (~35s) — typecheck, `verify:no-devtools`, unit tests |
+| Run URL | https://github.com/RodrigoNunes2004/CaterCalcProVersion-2/actions/runs/47763208790 |
+
+## Vercel preview
+
+| Item | Value |
+|------|--------|
+| Status | **Ready / pass** |
+| Preview | https://cater-calc-pro-version-2-git-fix-p0-rec-2d121a-rodrigonunes2004.vercel.app |
+| Inspector | https://vercel.com/rodrigonunes2004/cater-calc-pro-version-2/9tXwVz3ysS3eERwsyr7aHi3pwqvp |
+| Landing Devtools DOM | `tsqd=0`, no Devtools resource loads |
+| Landing timing (nav) | ~1.7s `domContentLoaded` / `loadEvent` |
 
 ## Explicit non-claims
 
