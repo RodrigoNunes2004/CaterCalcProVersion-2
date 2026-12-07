@@ -28,6 +28,8 @@
     "lint": "eslint .",
     "test": "cross-env TZ=UTC vitest run",
     "test:watch": "cross-env TZ=UTC vitest",
+    "verify:no-devtools": "node scripts/verify-no-react-query-devtools.mjs",
+    "verify:prod-bundle-no-devtools": "node scripts/verify-prod-bundle-no-devtools.mjs",
     "verify:item14": "tsx server/scripts/item14-live-check.ts",
     "verify:item14:ci": "cross-env ITEM14_CI_SAFE=true tsx server/scripts/item14-live-check.ts",
     "seed:enterprise-demo": "tsx server/scripts/seed-enterprise-demo.ts",
@@ -107,7 +109,6 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
-    "@tanstack/react-query-devtools": "^5.83.0",
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "4.17.21",

@@ -6,7 +6,6 @@ import {
   Navigate,
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { QueryDevtoolsGate } from "@/components/QueryDevtoolsGate";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -227,7 +226,6 @@ function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </div>
-            <QueryDevtoolsGate />
           </Router>
         </AuthProvider>
       </ThemeProvider>
