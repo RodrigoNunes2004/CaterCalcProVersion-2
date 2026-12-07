@@ -711,35 +711,50 @@ export default function EnterprisePage() {
   return (
     <div className="bg-background">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Hero Header */}
-        <div className="bg-gradient-to-r from-orange-950/40 via-stone-900/60 to-background border border-orange-600/30 rounded-2xl p-6 sm:p-8 shadow-xl">
+        {/* Hero Header — warm surface (WCAG AA). Do not use muted text on a dark stone gradient. */}
+        <div
+          data-testid="enterprise-hub-banner"
+          className="rounded-2xl border p-6 sm:p-8 shadow-sm bg-gradient-to-r from-[#FFF4EC] to-white border-[#F1CDBB] dark:from-[#30231D] dark:to-[#18181B] dark:border-[#65402E]"
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-600/20 text-orange-400 border border-orange-500/30 uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5" />
+            <div className="space-y-2 min-w-0">
+              <div
+                data-testid="enterprise-hub-badge"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#FCE3D4] text-[#9A3412] border border-[#F1CDBB] dark:bg-[#492C20] dark:text-[#FDBA91] dark:border-[#65402E]"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#F56A3F] shrink-0" aria-hidden />
                 Enterprise Operations Hub
               </div>
-              <h1 className="text-2xl sm:text-4xl font-black text-foreground tracking-tight">
+              <h1
+                data-testid="enterprise-hub-heading"
+                className="text-2xl sm:text-4xl font-black tracking-tight text-[#18181B] dark:text-[#FAFAFA]"
+              >
                 Automated Kitchen Operating System
               </h1>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
+              <p
+                data-testid="enterprise-hub-description"
+                className="text-sm sm:text-base max-w-2xl text-[#475569] dark:text-[#CBD5E1]"
+              >
                 Eliminate manual supplier typing with AI invoice scanning, auto-dispatch POs when par falls low, deplete stock live with POS registers, and reconcile directly to Xero/QuickBooks.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div
+              data-testid="enterprise-hub-actions"
+              className="flex flex-wrap items-center gap-3 shrink-0"
+            >
               <Button
                 variant="outline"
                 size="sm"
                 asChild
-                className="font-bold border-orange-500/40 text-orange-600 dark:text-orange-400 hover:bg-orange-500/10"
+                className="font-bold border-[#F1CDBB] text-[#C2410C] hover:bg-[#FFF4EC] hover:text-[#9A3412] focus-visible:ring-ring dark:border-[#65402E] dark:text-[#FDBA91] dark:hover:bg-[#492C20] dark:hover:text-[#FDBA91]"
               >
                 <Link to="/team">Staff & Roles (RBAC)</Link>
               </Button>
               <Button
                 size="sm"
                 asChild
-                className="bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-md shadow-orange-950/50"
+                className="bg-[#C2410C] hover:bg-[#9A3412] active:bg-[#7C2D12] text-white font-bold shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <Link to="/billing">Enterprise Plan Details</Link>
               </Button>
