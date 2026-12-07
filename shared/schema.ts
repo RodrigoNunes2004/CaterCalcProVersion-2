@@ -119,6 +119,45 @@ export const recipeSubRecipes = pgTable("recipe_sub_recipes", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+/**
+ * Recipe / AI visual reference images.
+ * Binary bytes live in object storage (local/mock; Blob only with approval).
+ * Metadata only in Postgres — never large base64.
+ */
+export const recipeImages = pgTable("recipe_images", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organizationId: uuid("organization_id")
+    .references(() => organizations.id, { onDelete: "cascade" })
+    .notNull(),
+  recipeId: uuid("recipe_id").references(() => recipes.id, { onDelete: "cascade" }),
+  draftId: varchar("draft_id", { length: 80 }),
+  generationSessionId: varchar("generation_session_id", { length: 80 }),
+  storageKey: text("storage_key").notNull(),
+  thumbnailStorageKey: text("thumbnail_storage_key"),
+  mimeType: varchar("mime_type", { length: 80 }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  /** upload | camera | clipboard | ai_concept */
+  source: varchar("source", { length: 30 }).notNull(),
+  /** visual_reference | recipe_photo */
+  purpose: varchar("purpose", { length: 40 }).notNull().default("visual_reference"),
+  /** dish_inspiration | recipe_extraction | available_ingredients | plating_reference | unspecified */
+  analysisIntent: varchar("analysis_intent", { length: 40 }).default("unspecified"),
+  category: varchar("category", { length: 40 }).default("other"),
+  caption: text("caption"),
+  altText: text("alt_text"),
+  originalFilename: text("original_filename"),
+  contentHash: varchar("content_hash", { length: 64 }),
+  isPrimary: boolean("is_primary").default(false),
+  sortOrder: integer("sort_order").default(0),
+  analysisStatus: varchar("analysis_status", { length: 30 }).default("not_analysed"),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at"),
+});
+
 // Events table for managing catering events
 export const events = pgTable("events", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -1248,6 +1287,7 @@ export const enterpriseExtensionMetrics = pgTable("enterprise_extension_metrics"
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+
 // Zod schemas for validation
 export const insertOrganizationSchema = createInsertSchema(organizations);
 export const selectOrganizationSchema = createSelectSchema(organizations);
@@ -1269,6 +1309,10 @@ export const selectRecipeIngredientSchema =
 
 export const insertRecipeSubRecipeSchema = createInsertSchema(recipeSubRecipes);
 export const selectRecipeSubRecipeSchema = createSelectSchema(recipeSubRecipes);
+
+export const insertRecipeImageSchema = createInsertSchema(recipeImages);
+export const selectRecipeImageSchema = createSelectSchema(recipeImages);
+export const updateRecipeImageSchema = insertRecipeImageSchema.partial();
 
 export const insertEventSchema = createInsertSchema(events);
 export const selectEventSchema = createSelectSchema(events);
@@ -1376,6 +1420,7 @@ export const selectEnterpriseFeatureFlagSchema = createSelectSchema(enterpriseFe
 export const insertEnterpriseExtensionMetricSchema = createInsertSchema(enterpriseExtensionMetrics);
 export const selectEnterpriseExtensionMetricSchema = createSelectSchema(enterpriseExtensionMetrics);
 
+
 export const insertInventorySchema = createInsertSchema(inventory);
 export const selectInventorySchema = createSelectSchema(inventory);
 export const updateInventorySchema = insertInventorySchema.partial();
@@ -1409,6 +1454,8 @@ export type InsertRecipeIngredient = z.infer<
 
 export type RecipeSubRecipe = z.infer<typeof selectRecipeSubRecipeSchema>;
 export type InsertRecipeSubRecipe = z.infer<typeof insertRecipeSubRecipeSchema>;
+export type RecipeImage = z.infer<typeof selectRecipeImageSchema>;
+export type InsertRecipeImage = z.infer<typeof insertRecipeImageSchema>;
 
 export type Event = z.infer<typeof selectEventSchema>;
 export type InsertEvent = z.infer<typeof insertEventSchema>;
