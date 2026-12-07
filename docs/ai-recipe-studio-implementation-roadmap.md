@@ -30,7 +30,7 @@ Companion docs: [multimodal audit](./ai-recipe-studio-multimodal-audit.md) · [c
 - **Phase A/A.1 costing math is correct** in unit tests (`180 g @ $7.20/kg → 1.296`). Historical Cream Mustard Chicken NZ$1,296 UI bug is explained by pre-fix unit conversion; **do not rebuild costing**.
 - **Multimodal (D.3/D.4):** implemented with mock provider; live Gemini vision unpaid/unverified. **Permanent photography (D.5) / Blob:** not implemented.
 - **Schema stubs** `recipeImageUrl` / `recipeImageSource` exist; unused by Studio.
-- **Neon-dev:** empty (migrations `0000`–`0004` not applied). Use PGLite or await separate migrate approval.
+- **Neon-dev:** migrated 2026-12-07 on `ep-dark-mouse-a7ko8gt8` with active chain `0000`–`0003` + `0006` (`0005` deferred off-journal; no Yield). See [neon-development-migration-verification.md](./neon-development-migration-verification.md).
 - **Working tree:** large unrelated WIP — multimodal work must be isolated when approved.
 
 ---
@@ -51,7 +51,7 @@ Companion docs: [multimodal audit](./ai-recipe-studio-multimodal-audit.md) · [c
 
 See [ai-recipe-phase-b-ingredient-matching.md](./ai-recipe-phase-b-ingredient-matching.md).
 
-Draft candidates live in `ai_prompt.ingredientResolution`; permanent create only via explicit chef API. Prepared SQL `drizzle/0005_ai_recipe_draft_ingredients.sql` is **not applied**.
+Draft candidates live in `ai_prompt.ingredientResolution`; permanent create only via explicit chef API. Prepared SQL `drizzle/0005_ai_recipe_draft_ingredients.sql` is **not applied** and is recommended **deferred** for Neon (retain file; prefer journal deferral or schema alignment before apply).
 
 ---
 
@@ -68,7 +68,7 @@ Studio review UI, culinary review gate, independent regen with costing preservat
 See [recipe-image-architecture.md](./recipe-image-architecture.md).
 
 1. Choose storage (**approval required** if new paid provider, e.g. Vercel Blob).
-2. Drizzle tables for visual references vs recipe photographs (migrations prepared, not run until approved).
+2. Drizzle table `recipe_images` via `drizzle/0006_recipe_images.sql` (journaled; **not run** on Neon until approved). No dependency on Yield.
 3. Upload API: MIME/signature, size, decode limits, EXIF strip, compress, thumbs, org-scoped keys.
 4. AuthZ retrieval; orphan cleanup; quotas/rate limits.
 5. Do **not** put large base64 in Postgres.
