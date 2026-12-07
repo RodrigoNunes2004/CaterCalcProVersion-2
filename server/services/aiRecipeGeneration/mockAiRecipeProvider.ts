@@ -171,7 +171,7 @@ function textOnlyRecipe(request: AiRecipeGenerateRequest): AiRecipeModelOutput {
 export function generateMockAiRecipe(
   requestInput: AiRecipeGenerateRequest | Record<string, unknown>
 ): AiRecipeModelOutput {
-  const request = {
+  const defaults: AiRecipeGenerateRequest = {
     cuisineType: "Modern European",
     eventType: "buffet",
     serviceStyle: "buffet",
@@ -187,6 +187,9 @@ export function generateMockAiRecipe(
     generationMode: "text_only",
     imageReferences: [],
     extractionReviewOnly: false,
+  };
+  const request = {
+    ...defaults,
     ...requestInput,
   } as AiRecipeGenerateRequest;
   const mode = request.generationMode || "text_only";

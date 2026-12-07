@@ -33,8 +33,8 @@ export type MenuPricingInsight = {
 
 export type MenuEventCandidate = {
   id: string;
-  name?: string;
-  status?: string;
+  name?: string | null;
+  status?: string | null;
   eventDate?: string | Date | null;
   guestCount?: number | null;
 };
@@ -56,7 +56,7 @@ export function roundPercent(value: number): number {
 export function selectReferenceEventForMenu(candidates: MenuEventCandidate[]): MenuEventCandidate | null {
   if (!candidates.length) return null;
 
-  const statusRank = (status?: string) => {
+  const statusRank = (status?: string | null) => {
     if (status === "confirmed") return 0;
     if (status === "planning") return 1;
     if (status === "completed") return 2;

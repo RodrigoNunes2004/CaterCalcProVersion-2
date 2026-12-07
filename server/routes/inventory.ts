@@ -135,7 +135,7 @@ router.post("/inventory/bulk", async (req: AuthRequest, res) => {
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: "Items array is required" });
     }
-    const created = [];
+    const created: Array<Awaited<ReturnType<typeof storage.createInventoryItem>>> = [];
     for (const it of items) {
       const name = (it.productName || it.name || "").toString().trim();
       const unit = (it.unit || "kg").toString();
