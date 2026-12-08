@@ -6,11 +6,11 @@ import {
   Navigate,
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { QueryDevtoolsGate } from "@/components/QueryDevtoolsGate";
 import { ThemeProvider } from "next-themes";
-import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { AuthProvider } from "./contexts/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { RequirePlan } from "./components/RequirePlan";
+import { LandingOrHome } from "./components/LandingOrHome";
 import HomePage from "./pages/HomePage";
 import RecipesPage from "./pages/RecipesPage";
 import MenuPage from "./pages/MenuPage";
@@ -35,24 +35,6 @@ import AppShell from "./components/AppShell";
 import "./index.css";
 
 const queryClient = new QueryClient();
-
-function LandingOrHome({
-  landing,
-  home,
-}: {
-  landing: React.ReactNode;
-  home: React.ReactNode;
-}) {
-  const { user, isLoading } = useAuth();
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600" />
-      </div>
-    );
-  }
-  return <>{user ? home : landing}</>;
-}
 
 function App() {
   return (
@@ -244,7 +226,6 @@ function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </div>
-            <QueryDevtoolsGate />
           </Router>
         </AuthProvider>
       </ThemeProvider>

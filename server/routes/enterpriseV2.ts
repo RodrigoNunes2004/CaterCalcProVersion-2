@@ -1413,9 +1413,9 @@ router.post("/enterprise/accounting/sync", async (req: AuthRequest, res: Respons
     res.json({
       success: true,
       provider,
-      journalId,
       syncedAt: new Date().toISOString(),
       ...result,
+      journalId,
       message: `Accounting synchronization complete with ${provider}.`,
     });
   } catch (error) {

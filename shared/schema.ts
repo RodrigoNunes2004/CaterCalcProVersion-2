@@ -58,9 +58,16 @@ export const recipes = pgTable("recipes", {
   category: varchar("category", { length: 50 }).default("main"), // appetizer, main, dessert, beverage
   prepTime: integer("prep_time"), // in minutes
   cookTime: integer("cook_time"), // in minutes
+  passivePrepTime: integer("passive_prep_time"),
   isSubRecipe: boolean("is_sub_recipe").default(false),
   isAIGenerated: boolean("is_ai_generated").default(false),
   aiPrompt: text("ai_prompt"),
+  aiApprovalStatus: varchar("ai_approval_status", { length: 20 }).default("approved"),
+  aiCostingStatus: varchar("ai_costing_status", { length: 20 }).default("complete"),
+  cuisine: varchar("cuisine", { length: 80 }),
+  serviceStyle: varchar("service_style", { length: 80 }),
+  recipeImageUrl: text("recipe_image_url"),
+  recipeImageSource: varchar("recipe_image_source", { length: 30 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -110,6 +117,45 @@ export const recipeSubRecipes = pgTable("recipe_sub_recipes", {
     .notNull(),
   quantity: decimal("quantity", { precision: 10, scale: 4 }).notNull(), // how many servings of sub-recipe needed
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+/**
+ * Recipe / AI visual reference images.
+ * Binary bytes live in object storage (local/mock; Blob only with approval).
+ * Metadata only in Postgres — never large base64.
+ */
+export const recipeImages = pgTable("recipe_images", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organizationId: uuid("organization_id")
+    .references(() => organizations.id, { onDelete: "cascade" })
+    .notNull(),
+  recipeId: uuid("recipe_id").references(() => recipes.id, { onDelete: "cascade" }),
+  draftId: varchar("draft_id", { length: 80 }),
+  generationSessionId: varchar("generation_session_id", { length: 80 }),
+  storageKey: text("storage_key").notNull(),
+  thumbnailStorageKey: text("thumbnail_storage_key"),
+  mimeType: varchar("mime_type", { length: 80 }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  /** upload | camera | clipboard | ai_concept */
+  source: varchar("source", { length: 30 }).notNull(),
+  /** visual_reference | recipe_photo */
+  purpose: varchar("purpose", { length: 40 }).notNull().default("visual_reference"),
+  /** dish_inspiration | recipe_extraction | available_ingredients | plating_reference | unspecified */
+  analysisIntent: varchar("analysis_intent", { length: 40 }).default("unspecified"),
+  category: varchar("category", { length: 40 }).default("other"),
+  caption: text("caption"),
+  altText: text("alt_text"),
+  originalFilename: text("original_filename"),
+  contentHash: varchar("content_hash", { length: 64 }),
+  isPrimary: boolean("is_primary").default(false),
+  sortOrder: integer("sort_order").default(0),
+  analysisStatus: varchar("analysis_status", { length: 30 }).default("not_analysed"),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at"),
 });
 
 // Events table for managing catering events
@@ -1241,6 +1287,7 @@ export const enterpriseExtensionMetrics = pgTable("enterprise_extension_metrics"
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+
 // Zod schemas for validation
 export const insertOrganizationSchema = createInsertSchema(organizations);
 export const selectOrganizationSchema = createSelectSchema(organizations);
@@ -1262,6 +1309,10 @@ export const selectRecipeIngredientSchema =
 
 export const insertRecipeSubRecipeSchema = createInsertSchema(recipeSubRecipes);
 export const selectRecipeSubRecipeSchema = createSelectSchema(recipeSubRecipes);
+
+export const insertRecipeImageSchema = createInsertSchema(recipeImages);
+export const selectRecipeImageSchema = createSelectSchema(recipeImages);
+export const updateRecipeImageSchema = insertRecipeImageSchema.partial();
 
 export const insertEventSchema = createInsertSchema(events);
 export const selectEventSchema = createSelectSchema(events);
@@ -1369,6 +1420,7 @@ export const selectEnterpriseFeatureFlagSchema = createSelectSchema(enterpriseFe
 export const insertEnterpriseExtensionMetricSchema = createInsertSchema(enterpriseExtensionMetrics);
 export const selectEnterpriseExtensionMetricSchema = createSelectSchema(enterpriseExtensionMetrics);
 
+
 export const insertInventorySchema = createInsertSchema(inventory);
 export const selectInventorySchema = createSelectSchema(inventory);
 export const updateInventorySchema = insertInventorySchema.partial();
@@ -1382,139 +1434,139 @@ export const selectInventoryTransactionSchema =
   createSelectSchema(inventoryTransactions);
 
 // TypeScript types
-export type Organization = z.infer<typeof selectOrganizationSchema>;
-export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
-export type User = z.infer<typeof selectUserSchema>;
-export type InsertUser = z.infer<typeof insertUserSchema>;
+export type Organization = typeof organizations.$inferSelect;
+export type InsertOrganization = typeof organizations.$inferInsert;
+export type User = typeof users.$inferSelect;
+export type InsertUser = typeof users.$inferInsert;
 
-export type Recipe = z.infer<typeof selectRecipeSchema>;
-export type InsertRecipe = z.infer<typeof insertRecipeSchema>;
-export type UpdateRecipe = z.infer<typeof updateRecipeSchema>;
+export type Recipe = typeof recipes.$inferSelect;
+export type InsertRecipe = typeof recipes.$inferInsert;
+export type UpdateRecipe = Partial<typeof recipes.$inferInsert>;
 
-export type Ingredient = z.infer<typeof selectIngredientSchema>;
-export type InsertIngredient = z.infer<typeof insertIngredientSchema>;
-export type UpdateIngredient = z.infer<typeof updateIngredientSchema>;
+export type Ingredient = typeof ingredients.$inferSelect;
+export type InsertIngredient = typeof ingredients.$inferInsert;
+export type UpdateIngredient = Partial<typeof ingredients.$inferInsert>;
 
-export type RecipeIngredient = z.infer<typeof selectRecipeIngredientSchema>;
-export type InsertRecipeIngredient = z.infer<
-  typeof insertRecipeIngredientSchema
->;
+export type RecipeIngredient = typeof recipeIngredients.$inferSelect;
+export type InsertRecipeIngredient = typeof recipeIngredients.$inferInsert;
 
-export type RecipeSubRecipe = z.infer<typeof selectRecipeSubRecipeSchema>;
-export type InsertRecipeSubRecipe = z.infer<typeof insertRecipeSubRecipeSchema>;
+export type RecipeSubRecipe = typeof recipeSubRecipes.$inferSelect;
+export type InsertRecipeSubRecipe = typeof recipeSubRecipes.$inferInsert;
+export type RecipeImage = typeof recipeImages.$inferSelect;
+export type InsertRecipeImage = typeof recipeImages.$inferInsert;
 
-export type Event = z.infer<typeof selectEventSchema>;
-export type InsertEvent = z.infer<typeof insertEventSchema>;
-export type UpdateEvent = z.infer<typeof updateEventSchema>;
+export type Event = typeof events.$inferSelect;
+export type InsertEvent = typeof events.$inferInsert;
+export type UpdateEvent = Partial<typeof events.$inferInsert>;
 
-export type EventRecipe = z.infer<typeof selectEventRecipeSchema>;
-export type InsertEventRecipe = z.infer<typeof insertEventRecipeSchema>;
-export type EventCostItem = z.infer<typeof selectEventCostItemSchema>;
-export type InsertEventCostItem = z.infer<typeof insertEventCostItemSchema>;
-export type EventQuote = z.infer<typeof selectEventQuoteSchema>;
-export type InsertEventQuote = z.infer<typeof insertEventQuoteSchema>;
+export type EventRecipe = typeof eventRecipes.$inferSelect;
+export type InsertEventRecipe = typeof eventRecipes.$inferInsert;
+export type EventCostItem = typeof eventCostItems.$inferSelect;
+export type InsertEventCostItem = typeof eventCostItems.$inferInsert;
+export type EventQuote = typeof eventQuotes.$inferSelect;
+export type InsertEventQuote = typeof eventQuotes.$inferInsert;
 
-export type Menu = z.infer<typeof selectMenuSchema>;
-export type InsertMenu = z.infer<typeof insertMenuSchema>;
-export type UpdateMenu = z.infer<typeof updateMenuSchema>;
+export type Menu = typeof menus.$inferSelect;
+export type InsertMenu = typeof menus.$inferInsert;
+export type UpdateMenu = Partial<typeof menus.$inferInsert>;
 
-export type MenuRecipe = z.infer<typeof selectMenuRecipeSchema>;
-export type InsertMenuRecipe = z.infer<typeof insertMenuRecipeSchema>;
-export type EventPayment = z.infer<typeof selectEventPaymentSchema>;
-export type InsertEventPayment = z.infer<typeof insertEventPaymentSchema>;
-export type EventReminder = z.infer<typeof selectEventReminderSchema>;
-export type InsertEventReminder = z.infer<typeof insertEventReminderSchema>;
-export type XeroInvoiceExport = z.infer<typeof selectXeroInvoiceExportSchema>;
-export type InsertXeroInvoiceExport = z.infer<typeof insertXeroInvoiceExportSchema>;
-export type XeroConnection = z.infer<typeof selectXeroConnectionSchema>;
-export type InsertXeroConnection = z.infer<typeof insertXeroConnectionSchema>;
-export type XeroOauthState = z.infer<typeof selectXeroOauthStateSchema>;
-export type InsertXeroOauthState = z.infer<typeof insertXeroOauthStateSchema>;
-export type XeroLocationMapping = z.infer<typeof selectXeroLocationMappingSchema>;
-export type InsertXeroLocationMapping = z.infer<typeof insertXeroLocationMappingSchema>;
-export type XeroInvoiceSync = z.infer<typeof selectXeroInvoiceSyncSchema>;
-export type InsertXeroInvoiceSync = z.infer<typeof insertXeroInvoiceSyncSchema>;
-export type XeroSyncAttempt = z.infer<typeof selectXeroSyncAttemptSchema>;
-export type InsertXeroSyncAttempt = z.infer<typeof insertXeroSyncAttemptSchema>;
-export type XeroCreditNote = z.infer<typeof selectXeroCreditNoteSchema>;
-export type InsertXeroCreditNote = z.infer<typeof insertXeroCreditNoteSchema>;
-export type EventDriverRun = z.infer<typeof selectEventDriverRunSchema>;
-export type InsertEventDriverRun = z.infer<typeof insertEventDriverRunSchema>;
-export type EventDriverRunStop = z.infer<typeof selectEventDriverRunStopSchema>;
-export type InsertEventDriverRunStop = z.infer<typeof insertEventDriverRunStopSchema>;
-export type SupplierCsvMapping = z.infer<typeof selectSupplierCsvMappingSchema>;
-export type InsertSupplierCsvMapping = z.infer<typeof insertSupplierCsvMappingSchema>;
-export type SupplierImportBatch = z.infer<typeof selectSupplierImportBatchSchema>;
-export type InsertSupplierImportBatch = z.infer<typeof insertSupplierImportBatchSchema>;
-export type SupplierPriceHistory = z.infer<typeof selectSupplierPriceHistorySchema>;
-export type InsertSupplierPriceHistory = z.infer<typeof insertSupplierPriceHistorySchema>;
-export type SupplierItemAlias = z.infer<typeof selectSupplierItemAliasSchema>;
-export type InsertSupplierItemAlias = z.infer<typeof insertSupplierItemAliasSchema>;
-export type SupplierAlertRule = z.infer<typeof selectSupplierAlertRuleSchema>;
-export type InsertSupplierAlertRule = z.infer<typeof insertSupplierAlertRuleSchema>;
-export type SupplierPriceAlert = z.infer<typeof selectSupplierPriceAlertSchema>;
-export type InsertSupplierPriceAlert = z.infer<typeof insertSupplierPriceAlertSchema>;
-export type AiSupplierExtraction = z.infer<typeof selectAiSupplierExtractionSchema>;
-export type InsertAiSupplierExtraction = z.infer<typeof insertAiSupplierExtractionSchema>;
-export type EventProposal = z.infer<typeof selectEventProposalSchema>;
-export type InsertEventProposal = z.infer<typeof insertEventProposalSchema>;
-export type Location = z.infer<typeof selectLocationSchema>;
-export type InsertLocation = z.infer<typeof insertLocationSchema>;
-export type LocationUser = z.infer<typeof selectLocationUserSchema>;
-export type InsertLocationUser = z.infer<typeof insertLocationUserSchema>;
-export type InventoryTransfer = z.infer<typeof selectInventoryTransferSchema>;
-export type InsertInventoryTransfer = z.infer<typeof insertInventoryTransferSchema>;
-export type InventoryTransferLine = z.infer<typeof selectInventoryTransferLineSchema>;
-export type InsertInventoryTransferLine = z.infer<typeof insertInventoryTransferLineSchema>;
-export type SupplierPurchaseOrder = z.infer<typeof selectSupplierPurchaseOrderSchema>;
-export type InsertSupplierPurchaseOrder = z.infer<typeof insertSupplierPurchaseOrderSchema>;
-export type SupplierPurchaseOrderLine = z.infer<typeof selectSupplierPurchaseOrderLineSchema>;
-export type InsertSupplierPurchaseOrderLine = z.infer<typeof insertSupplierPurchaseOrderLineSchema>;
-export type SupplierInvoice = z.infer<typeof selectSupplierInvoiceSchema>;
-export type InsertSupplierInvoice = z.infer<typeof insertSupplierInvoiceSchema>;
-export type SupplierInvoiceLine = z.infer<typeof selectSupplierInvoiceLineSchema>;
-export type InsertSupplierInvoiceLine = z.infer<typeof insertSupplierInvoiceLineSchema>;
-export type SupplierOrderDraft = z.infer<typeof selectSupplierOrderDraftSchema>;
-export type InsertSupplierOrderDraft = z.infer<typeof insertSupplierOrderDraftSchema>;
-export type SupplierOrderDraftLine = z.infer<typeof selectSupplierOrderDraftLineSchema>;
-export type InsertSupplierOrderDraftLine = z.infer<typeof insertSupplierOrderDraftLineSchema>;
-export type SupplierPoDispatchAttempt = z.infer<typeof selectSupplierPoDispatchAttemptSchema>;
-export type InsertSupplierPoDispatchAttempt = z.infer<typeof insertSupplierPoDispatchAttemptSchema>;
-export type SupplierReceiptEvent = z.infer<typeof selectSupplierReceiptEventSchema>;
-export type InsertSupplierReceiptEvent = z.infer<typeof insertSupplierReceiptEventSchema>;
-export type SupplierInvoicePriceApproval = z.infer<typeof selectSupplierInvoicePriceApprovalSchema>;
-export type InsertSupplierInvoicePriceApproval = z.infer<typeof insertSupplierInvoicePriceApprovalSchema>;
-export type AccountingSyncJob = z.infer<typeof selectAccountingSyncJobSchema>;
-export type InsertAccountingSyncJob = z.infer<typeof insertAccountingSyncJobSchema>;
-export type PosConnection = z.infer<typeof selectPosConnectionSchema>;
-export type InsertPosConnection = z.infer<typeof insertPosConnectionSchema>;
-export type PosSalesEvent = z.infer<typeof selectPosSalesEventSchema>;
-export type InsertPosSalesEvent = z.infer<typeof insertPosSalesEventSchema>;
-export type PosDepletionMapping = z.infer<typeof selectPosDepletionMappingSchema>;
-export type InsertPosDepletionMapping = z.infer<typeof insertPosDepletionMappingSchema>;
-export type PosDepletionLog = z.infer<typeof selectPosDepletionLogSchema>;
-export type InsertPosDepletionLog = z.infer<typeof insertPosDepletionLogSchema>;
-export type CorporatePortalAccount = z.infer<typeof selectCorporatePortalAccountSchema>;
-export type InsertCorporatePortalAccount = z.infer<typeof insertCorporatePortalAccountSchema>;
-export type CorporateOrder = z.infer<typeof selectCorporateOrderSchema>;
-export type InsertCorporateOrder = z.infer<typeof insertCorporateOrderSchema>;
-export type CorporateOrderLine = z.infer<typeof selectCorporateOrderLineSchema>;
-export type InsertCorporateOrderLine = z.infer<typeof insertCorporateOrderLineSchema>;
-export type DispatchManifest = z.infer<typeof selectDispatchManifestSchema>;
-export type InsertDispatchManifest = z.infer<typeof insertDispatchManifestSchema>;
-export type EnterpriseExtension = z.infer<typeof selectEnterpriseExtensionSchema>;
-export type InsertEnterpriseExtension = z.infer<typeof insertEnterpriseExtensionSchema>;
-export type EnterpriseFeatureFlag = z.infer<typeof selectEnterpriseFeatureFlagSchema>;
-export type InsertEnterpriseFeatureFlag = z.infer<typeof insertEnterpriseFeatureFlagSchema>;
-export type EnterpriseExtensionMetric = z.infer<typeof selectEnterpriseExtensionMetricSchema>;
-export type InsertEnterpriseExtensionMetric = z.infer<typeof insertEnterpriseExtensionMetricSchema>;
+export type MenuRecipe = typeof menuRecipes.$inferSelect;
+export type InsertMenuRecipe = typeof menuRecipes.$inferInsert;
+export type EventPayment = typeof eventPayments.$inferSelect;
+export type InsertEventPayment = typeof eventPayments.$inferInsert;
+export type EventReminder = typeof eventReminders.$inferSelect;
+export type InsertEventReminder = typeof eventReminders.$inferInsert;
+export type XeroInvoiceExport = typeof xeroInvoiceExports.$inferSelect;
+export type InsertXeroInvoiceExport = typeof xeroInvoiceExports.$inferInsert;
+export type XeroConnection = typeof xeroConnections.$inferSelect;
+export type InsertXeroConnection = typeof xeroConnections.$inferInsert;
+export type XeroOauthState = typeof xeroOauthStates.$inferSelect;
+export type InsertXeroOauthState = typeof xeroOauthStates.$inferInsert;
+export type XeroLocationMapping = typeof xeroLocationMappings.$inferSelect;
+export type InsertXeroLocationMapping = typeof xeroLocationMappings.$inferInsert;
+export type XeroInvoiceSync = typeof xeroInvoiceSyncs.$inferSelect;
+export type InsertXeroInvoiceSync = typeof xeroInvoiceSyncs.$inferInsert;
+export type XeroSyncAttempt = typeof xeroSyncAttempts.$inferSelect;
+export type InsertXeroSyncAttempt = typeof xeroSyncAttempts.$inferInsert;
+export type XeroCreditNote = typeof xeroCreditNotes.$inferSelect;
+export type InsertXeroCreditNote = typeof xeroCreditNotes.$inferInsert;
+export type EventDriverRun = typeof eventDriverRuns.$inferSelect;
+export type InsertEventDriverRun = typeof eventDriverRuns.$inferInsert;
+export type EventDriverRunStop = typeof eventDriverRunStops.$inferSelect;
+export type InsertEventDriverRunStop = typeof eventDriverRunStops.$inferInsert;
+export type SupplierCsvMapping = typeof supplierCsvMappings.$inferSelect;
+export type InsertSupplierCsvMapping = typeof supplierCsvMappings.$inferInsert;
+export type SupplierImportBatch = typeof supplierImportBatches.$inferSelect;
+export type InsertSupplierImportBatch = typeof supplierImportBatches.$inferInsert;
+export type SupplierPriceHistory = typeof supplierPriceHistory.$inferSelect;
+export type InsertSupplierPriceHistory = typeof supplierPriceHistory.$inferInsert;
+export type SupplierItemAlias = typeof supplierItemAliases.$inferSelect;
+export type InsertSupplierItemAlias = typeof supplierItemAliases.$inferInsert;
+export type SupplierAlertRule = typeof supplierAlertRules.$inferSelect;
+export type InsertSupplierAlertRule = typeof supplierAlertRules.$inferInsert;
+export type SupplierPriceAlert = typeof supplierPriceAlerts.$inferSelect;
+export type InsertSupplierPriceAlert = typeof supplierPriceAlerts.$inferInsert;
+export type AiSupplierExtraction = typeof aiSupplierExtractions.$inferSelect;
+export type InsertAiSupplierExtraction = typeof aiSupplierExtractions.$inferInsert;
+export type EventProposal = typeof eventProposals.$inferSelect;
+export type InsertEventProposal = typeof eventProposals.$inferInsert;
+export type Location = typeof locations.$inferSelect;
+export type InsertLocation = typeof locations.$inferInsert;
+export type LocationUser = typeof locationUsers.$inferSelect;
+export type InsertLocationUser = typeof locationUsers.$inferInsert;
+export type InventoryTransfer = typeof inventoryTransfers.$inferSelect;
+export type InsertInventoryTransfer = typeof inventoryTransfers.$inferInsert;
+export type InventoryTransferLine = typeof inventoryTransferLines.$inferSelect;
+export type InsertInventoryTransferLine = typeof inventoryTransferLines.$inferInsert;
+export type SupplierPurchaseOrder = typeof supplierPurchaseOrders.$inferSelect;
+export type InsertSupplierPurchaseOrder = typeof supplierPurchaseOrders.$inferInsert;
+export type SupplierPurchaseOrderLine = typeof supplierPurchaseOrderLines.$inferSelect;
+export type InsertSupplierPurchaseOrderLine = typeof supplierPurchaseOrderLines.$inferInsert;
+export type SupplierInvoice = typeof supplierInvoices.$inferSelect;
+export type InsertSupplierInvoice = typeof supplierInvoices.$inferInsert;
+export type SupplierInvoiceLine = typeof supplierInvoiceLines.$inferSelect;
+export type InsertSupplierInvoiceLine = typeof supplierInvoiceLines.$inferInsert;
+export type SupplierOrderDraft = typeof supplierOrderDrafts.$inferSelect;
+export type InsertSupplierOrderDraft = typeof supplierOrderDrafts.$inferInsert;
+export type SupplierOrderDraftLine = typeof supplierOrderDraftLines.$inferSelect;
+export type InsertSupplierOrderDraftLine = typeof supplierOrderDraftLines.$inferInsert;
+export type SupplierPoDispatchAttempt = typeof supplierPoDispatchAttempts.$inferSelect;
+export type InsertSupplierPoDispatchAttempt = typeof supplierPoDispatchAttempts.$inferInsert;
+export type SupplierReceiptEvent = typeof supplierReceiptEvents.$inferSelect;
+export type InsertSupplierReceiptEvent = typeof supplierReceiptEvents.$inferInsert;
+export type SupplierInvoicePriceApproval = typeof supplierInvoicePriceApprovals.$inferSelect;
+export type InsertSupplierInvoicePriceApproval = typeof supplierInvoicePriceApprovals.$inferInsert;
+export type AccountingSyncJob = typeof accountingSyncJobs.$inferSelect;
+export type InsertAccountingSyncJob = typeof accountingSyncJobs.$inferInsert;
+export type PosConnection = typeof posConnections.$inferSelect;
+export type InsertPosConnection = typeof posConnections.$inferInsert;
+export type PosSalesEvent = typeof posSalesEvents.$inferSelect;
+export type InsertPosSalesEvent = typeof posSalesEvents.$inferInsert;
+export type PosDepletionMapping = typeof posDepletionMappings.$inferSelect;
+export type InsertPosDepletionMapping = typeof posDepletionMappings.$inferInsert;
+export type PosDepletionLog = typeof posDepletionLogs.$inferSelect;
+export type InsertPosDepletionLog = typeof posDepletionLogs.$inferInsert;
+export type CorporatePortalAccount = typeof corporatePortalAccounts.$inferSelect;
+export type InsertCorporatePortalAccount = typeof corporatePortalAccounts.$inferInsert;
+export type CorporateOrder = typeof corporateOrders.$inferSelect;
+export type InsertCorporateOrder = typeof corporateOrders.$inferInsert;
+export type CorporateOrderLine = typeof corporateOrderLines.$inferSelect;
+export type InsertCorporateOrderLine = typeof corporateOrderLines.$inferInsert;
+export type DispatchManifest = typeof dispatchManifests.$inferSelect;
+export type InsertDispatchManifest = typeof dispatchManifests.$inferInsert;
+export type EnterpriseExtension = typeof enterpriseExtensions.$inferSelect;
+export type InsertEnterpriseExtension = typeof enterpriseExtensions.$inferInsert;
+export type EnterpriseFeatureFlag = typeof enterpriseFeatureFlags.$inferSelect;
+export type InsertEnterpriseFeatureFlag = typeof enterpriseFeatureFlags.$inferInsert;
+export type EnterpriseExtensionMetric = typeof enterpriseExtensionMetrics.$inferSelect;
+export type InsertEnterpriseExtensionMetric = typeof enterpriseExtensionMetrics.$inferInsert;
 
-export type Inventory = z.infer<typeof selectInventorySchema>;
-export type InsertInventory = z.infer<typeof insertInventorySchema>;
-export type EventSnapshot = z.infer<typeof selectEventSnapshotSchema>;
-export type InsertEventSnapshot = z.infer<typeof insertEventSnapshotSchema>;
-export type InventoryTransaction = z.infer<typeof selectInventoryTransactionSchema>;
-export type InsertInventoryTransaction = z.infer<typeof insertInventoryTransactionSchema>;
+export type Inventory = typeof inventory.$inferSelect;
+export type InsertInventory = typeof inventory.$inferInsert;
+export type EventSnapshot = typeof eventSnapshots.$inferSelect;
+export type InsertEventSnapshot = typeof eventSnapshots.$inferInsert;
+export type InventoryTransaction = typeof inventoryTransactions.$inferSelect;
+export type InsertInventoryTransaction = typeof inventoryTransactions.$inferInsert;
 
 // Extended types for API responses with relationships
 export type RecipeWithIngredients = Recipe & {

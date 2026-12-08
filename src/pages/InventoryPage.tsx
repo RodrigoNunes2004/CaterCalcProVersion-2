@@ -72,6 +72,12 @@ import {
 import { apiFetch } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import StocktakeCycleCount from "@/components/StocktakeCycleCount";
+import {
+  opsAlertRow,
+  opsPrimaryButton,
+  opsWarningBadge,
+  opsWarningIcon,
+} from "@/lib/operationsUi";
 
 interface InventoryItem {
   id: string;
@@ -532,7 +538,7 @@ export default function InventoryPage() {
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger>
-                        <Info className="h-4 w-4 text-gray-400" />
+                        <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>
@@ -1147,7 +1153,7 @@ export default function InventoryPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
-                  <AlertTriangle className="h-5 w-5 text-red-600" />
+                  <AlertTriangle className={opsWarningIcon} />
                   <span>Low Stock Alerts</span>
                 </CardTitle>
                 <CardDescription>
@@ -1168,15 +1174,12 @@ export default function InventoryPage() {
                 ) : (
                   <div className="space-y-4">
                     {lowStockItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between p-4 border border-red-200 rounded-lg bg-red-50"
-                      >
-                        <div className="flex-1">
+                      <div key={item.id} className={opsAlertRow}>
+                        <div className="min-w-0 flex-1 basis-full sm:basis-0">
                           <h3 className="font-medium text-foreground">
                             {item.productName}
                           </h3>
-                          <div className="flex items-center space-x-4 mt-1 text-sm text-muted-foreground">
+                          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                             <span>
                               Current: {item.currentStock} {item.unit}
                             </span>
@@ -1186,12 +1189,11 @@ export default function InventoryPage() {
                             <span>Supplier: {item.supplier}</span>
                           </div>
                         </div>
-                        <div className="flex items-center space-x-2">
-                          <Badge variant="destructive">Low Stock</Badge>
-                          <Button
-                            size="sm"
-                            className="bg-orange-600 hover:bg-orange-700"
-                          >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline" className={opsWarningBadge}>
+                            Low Stock
+                          </Badge>
+                          <Button size="sm" className={opsPrimaryButton}>
                             Reorder
                           </Button>
                         </div>

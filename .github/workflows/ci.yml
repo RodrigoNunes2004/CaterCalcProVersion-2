@@ -1,5 +1,5 @@
 # Typecheck + unit tests on every PR and push to default branches.
-# Uses pnpm (see package.json "packageManager").
+# Uses pnpm (package.json "packageManager" + pnpm-lock.yaml).
 name: CI
 
 on:
@@ -23,8 +23,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Pnpm version must come only from package.json "packageManager" (do not set
-      # "version" here — GitHub errors with ERR_PNPM_BAD_PM_VERSION if both are set).
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
 
@@ -32,12 +30,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
         run: pnpm run check
+
+      - name: Guard against React Query Devtools
+        run: pnpm run verify:no-devtools
 
       - name: Unit tests
         run: pnpm test
