@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { opsIcon, priorityBadgeClass } from "@/lib/operationsUi";
 
 interface PrepStep {
   id: string;
@@ -464,19 +465,6 @@ const EVENT_PREP_DATA: Record<string, EventPrepData> = {
   },
 };
 
-const getPriorityColor = (priority: string) => {
-  switch (priority) {
-    case "high":
-      return "text-red-600 bg-red-50";
-    case "medium":
-      return "text-yellow-600 bg-yellow-50";
-    case "low":
-      return "text-green-600 bg-green-50";
-    default:
-      return "text-gray-600 bg-gray-50";
-  }
-};
-
 export default function EventPrepGuide({
   eventType,
   guestCount = 50,
@@ -487,8 +475,8 @@ export default function EventPrepGuide({
     return (
       <Card>
         <CardContent className="text-center py-8">
-          <ChefHat className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-600">
+          <ChefHat className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <p className="text-muted-foreground">
             Prep guide not available for this event type.
           </p>
         </CardContent>
@@ -502,7 +490,7 @@ export default function EventPrepGuide({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <ChefHat className="h-5 w-5 text-orange-600" />
+            <ChefHat className={opsIcon} aria-hidden />
             <span>Preparation Overview</span>
           </CardTitle>
           <CardDescription>
@@ -512,28 +500,28 @@ export default function EventPrepGuide({
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="flex items-center space-x-2">
-              <Clock className="h-4 w-4 text-blue-600" />
+              <Clock className={opsIcon} aria-hidden />
               <div>
-                <div className="font-medium">Total Prep Time</div>
-                <div className="text-sm text-gray-600">
+                <div className="text-sm text-muted-foreground">Total Prep Time</div>
+                <div className="font-medium text-foreground">
                   {prepData.totalPrepTime}
                 </div>
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <Thermometer className="h-4 w-4 text-red-600" />
+              <Thermometer className={opsIcon} aria-hidden />
               <div>
-                <div className="font-medium">Serving Temperature</div>
-                <div className="text-sm text-gray-600">
+                <div className="text-sm text-muted-foreground">Serving Temperature</div>
+                <div className="font-medium text-foreground">
                   {prepData.servingTemp}
                 </div>
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <Users className="h-4 w-4 text-green-600" />
+              <Users className={opsIcon} aria-hidden />
               <div>
-                <div className="font-medium">Guest Count</div>
-                <div className="text-sm text-gray-600">{guestCount} people</div>
+                <div className="text-sm text-muted-foreground">Guest Count</div>
+                <div className="font-medium text-foreground">{guestCount} people</div>
               </div>
             </div>
           </div>
@@ -544,7 +532,7 @@ export default function EventPrepGuide({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <CheckCircle className="h-5 w-5 text-green-600" />
+            <CheckCircle className={opsIcon} aria-hidden />
             <span>Preparation Checklist</span>
           </CardTitle>
           <CardDescription>
@@ -558,38 +546,38 @@ export default function EventPrepGuide({
                 key={step.id}
                 className="flex items-start space-x-3 p-4 border rounded-lg"
               >
-                <div className="flex-shrink-0 w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center text-sm font-medium text-orange-600">
+                <span className="w-6 shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-foreground">
                   {index + 1}
-                </div>
+                </span>
                 <div className="flex-1">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-medium text-gray-900">{step.task}</h4>
+                    <h4 className="font-medium text-foreground">{step.task}</h4>
                     <Badge
-                      className={`text-xs ${getPriorityColor(step.priority)}`}
+                      className={`text-xs ${priorityBadgeClass(step.priority)}`}
                     >
                       {step.priority} priority
                     </Badge>
                   </div>
-                  <div className="flex items-center space-x-4 text-sm text-gray-600 mb-2">
+                  <div className="flex items-center space-x-4 text-sm text-foreground mb-2">
                     <div className="flex items-center space-x-1">
-                      <Clock className="h-3 w-3" />
+                      <Clock className="h-3 w-3" aria-hidden />
                       <span>{step.timeRequired}</span>
                     </div>
                   </div>
                   {step.equipment && (
                     <div className="mb-2">
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-muted-foreground">
                         Equipment:{" "}
                       </span>
-                      <span className="text-sm text-gray-600">
+                      <span className="text-sm text-foreground">
                         {step.equipment.join(", ")}
                       </span>
                     </div>
                   )}
                   {step.notes && (
                     <div className="flex items-start space-x-1">
-                      <AlertCircle className="h-3 w-3 text-blue-500 mt-0.5 flex-shrink-0" />
-                      <span className="text-sm text-blue-700">
+                      <AlertCircle className="h-3 w-3 mt-0.5 flex-shrink-0 text-foreground" aria-hidden />
+                      <span className="text-sm text-foreground">
                         {step.notes}
                       </span>
                     </div>
@@ -605,7 +593,7 @@ export default function EventPrepGuide({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <ChefHat className="h-5 w-5 text-blue-600" />
+            <ChefHat className={opsIcon} aria-hidden />
             <span>Cooking Timeline</span>
           </CardTitle>
           <CardDescription>
@@ -617,35 +605,35 @@ export default function EventPrepGuide({
             {prepData.cookingGuide.map((step, index) => (
               <div key={step.id} className="relative">
                 {index < prepData.cookingGuide.length - 1 && (
-                  <div className="absolute left-4 top-8 w-0.5 h-16 bg-blue-200"></div>
+                  <div className="absolute left-3 top-8 w-0.5 h-16 bg-border"></div>
                 )}
                 <div className="flex items-start space-x-3">
-                  <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-sm font-medium text-blue-600">
+                  <span className="w-6 shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-foreground">
                     {index + 1}
-                  </div>
+                  </span>
                   <div className="flex-1 pb-6">
-                    <h4 className="font-medium text-gray-900 mb-1">
+                    <h4 className="font-medium text-foreground mb-1">
                       {step.step}
                     </h4>
-                    <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 mb-2">
+                    <div className="flex flex-wrap items-center gap-4 text-sm text-foreground mb-2">
                       <div className="flex items-center space-x-1">
-                        <Clock className="h-3 w-3" />
+                        <Clock className="h-3 w-3" aria-hidden />
                         <span>{step.duration}</span>
                       </div>
-                      <div className="font-medium text-blue-600">
+                      <div className="font-medium text-foreground">
                         {step.timing}
                       </div>
                       {step.temperature && (
                         <div className="flex items-center space-x-1">
-                          <Thermometer className="h-3 w-3" />
+                          <Thermometer className="h-3 w-3" aria-hidden />
                           <span>{step.temperature}</span>
                         </div>
                       )}
                     </div>
                     {step.tips && (
                       <div className="flex items-start space-x-1">
-                        <AlertCircle className="h-3 w-3 text-green-500 mt-0.5 flex-shrink-0" />
-                        <span className="text-sm text-green-700">
+                        <AlertCircle className="h-3 w-3 mt-0.5 flex-shrink-0 text-foreground" aria-hidden />
+                        <span className="text-sm text-foreground">
                           {step.tips}
                         </span>
                       </div>
@@ -662,7 +650,7 @@ export default function EventPrepGuide({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <AlertCircle className="h-5 w-5 text-yellow-600" />
+            <AlertCircle className={opsIcon} aria-hidden />
             <span>Important Notes</span>
           </CardTitle>
         </CardHeader>
@@ -670,8 +658,8 @@ export default function EventPrepGuide({
           <div className="space-y-2">
             {prepData.specialNotes.map((note, index) => (
               <div key={index} className="flex items-start space-x-2">
-                <div className="w-2 h-2 bg-yellow-400 rounded-full mt-2 flex-shrink-0"></div>
-                <span className="text-sm text-gray-700">{note}</span>
+                <div className="w-1.5 h-1.5 bg-foreground rounded-full mt-2 flex-shrink-0" aria-hidden />
+                <span className="text-sm text-foreground">{note}</span>
               </div>
             ))}
           </div>

@@ -4,22 +4,35 @@ import CaterCalcLogo from "@/components/CaterCalcLogo";
 import Navigation from "@/components/Navigator";
 
 /**
- * Shared header for the signed-in app flow.
- * Uses the same logo as the landing page so route screens do not keep the old chef-hat mark.
+ * Shared authenticated application chrome.
+ *
+ * Layout contract (see docs/global-navigation-layout-contract.md):
+ * - Header spans the full viewport width (no max-w-* on the header itself).
+ * - Three stable sections: brand (left) | primary nav (center) | account (right).
+ * - Page bodies may still use max-w-7xl; the header must not inherit that constraint.
  */
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/95 shadow-sm backdrop-blur-md print:hidden">
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
-          <div className="flex min-h-16 items-center justify-between gap-3 py-2 sm:min-h-20">
-            <Link to="/" className="group shrink-0 focus:outline-none">
+      <header
+        data-testid="app-header"
+        className="sticky top-0 z-40 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-md print:hidden"
+      >
+        <div className="flex w-full min-h-16 items-center gap-2 px-3 py-2 sm:min-h-20 sm:gap-3 sm:px-4 lg:px-6">
+          <Link
+            to="/"
+            data-testid="nav-brand"
+            className="group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 rounded-md"
+            aria-label="CaterCalcPro home"
+          >
+            <span className="hidden sm:inline">
               <CaterCalcLogo variant="full" size="md" />
-            </Link>
-            <div className="min-w-0 shrink overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <Navigation />
-            </div>
-          </div>
+            </span>
+            <span className="inline sm:hidden">
+              <CaterCalcLogo variant="icon" size="sm" />
+            </span>
+          </Link>
+          <Navigation />
         </div>
       </header>
       {children}

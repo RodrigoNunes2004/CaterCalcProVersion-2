@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { opsNeutralCard, opsPrimaryButton } from "@/lib/operationsUi";
 import { useNavigate } from "react-router-dom";
 import { Plus, Search, Filter, Grid, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -80,7 +81,7 @@ export default function MenusPage() {
                 <div className="flex flex-col md:flex-row gap-4">
                   <div className="flex-1">
                     <div className="relative">
-                      <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
                       <Input
                         placeholder="Search menus by name, category, or description..."
                         value={searchTerm}
@@ -148,78 +149,43 @@ export default function MenusPage() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-6">
-                    <div className="flex items-start space-x-3">
-                      <div className="bg-orange-100 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">
-                        <span className="text-sm font-bold text-orange-600">
-                          1
+                  <ol className="list-none space-y-6 m-0 p-0">
+                    {[
+                      {
+                        title: "Choose Event Type",
+                        body: "Select the category that best matches your event (buffet, corporate lunch, wedding, etc.)",
+                      },
+                      {
+                        title: "Select Recipes",
+                        body: "Browse your recipe collection and add items that work well together for your chosen event type",
+                      },
+                      {
+                        title: "Balance Your Menu",
+                        body: "Ensure you have a good mix of appetizers, mains, sides, and desserts with varying prep times",
+                      },
+                      {
+                        title: "Test & Refine",
+                        body: "Use the prep list generator to test your menu and make adjustments based on timing and costs",
+                      },
+                    ].map((step, index) => (
+                      <li key={step.title} className="flex items-start gap-3">
+                        <span className="w-6 shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-foreground">
+                          {index + 1}
                         </span>
-                      </div>
-                      <div>
-                        <h3 className="font-semibold mb-2">
-                          Choose Event Type
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          Select the category that best matches your event
-                          (buffet, corporate lunch, wedding, etc.)
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start space-x-3">
-                      <div className="bg-blue-100 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">
-                        <span className="text-sm font-bold text-blue-600">
-                          2
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className="font-semibold mb-2">Select Recipes</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Browse your recipe collection and add items that work
-                          well together for your chosen event type
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start space-x-3">
-                      <div className="bg-green-100 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">
-                        <span className="text-sm font-bold text-green-600">
-                          3
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className="font-semibold mb-2">
-                          Balance Your Menu
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          Ensure you have a good mix of appetizers, mains,
-                          sides, and desserts with varying prep times
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start space-x-3">
-                      <div className="bg-purple-100 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">
-                        <span className="text-sm font-bold text-purple-600">
-                          4
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className="font-semibold mb-2">Test & Refine</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Use the prep list generator to test your menu and make
-                          adjustments based on timing and costs
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                        <div>
+                          <h3 className="font-semibold mb-2 text-foreground">{step.title}</h3>
+                          <p className="text-sm text-muted-foreground">{step.body}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
 
                   <div className="space-y-6">
-                    <div className="bg-orange-50 p-4 rounded-lg">
-                      <h3 className="font-semibold mb-2 text-orange-900">
+                    <div className={`${opsNeutralCard} p-4 rounded-lg`}>
+                      <h3 className="font-semibold mb-2 text-foreground">
                         Menu Planning Tips
                       </h3>
-                      <ul className="text-sm text-orange-800 space-y-1">
+                      <ul className="text-sm text-foreground space-y-1">
                         <li>• Include 1-2 items that can be prepared ahead</li>
                         <li>• Balance hot and cold dishes</li>
                         <li>
@@ -230,11 +196,11 @@ export default function MenusPage() {
                       </ul>
                     </div>
 
-                    <div className="bg-blue-50 p-4 rounded-lg">
-                      <h3 className="font-semibold mb-2 text-blue-900">
+                    <div className={`${opsNeutralCard} p-4 rounded-lg`}>
+                      <h3 className="font-semibold mb-2 text-foreground">
                         Cost Optimization
                       </h3>
-                      <ul className="text-sm text-blue-800 space-y-1">
+                      <ul className="text-sm text-foreground space-y-1">
                         <li>• Use seasonal ingredients when possible</li>
                         <li>
                           • Balance expensive proteins with affordable sides
@@ -247,11 +213,11 @@ export default function MenusPage() {
                       </ul>
                     </div>
 
-                    <div className="bg-green-50 p-4 rounded-lg">
-                      <h3 className="font-semibold mb-2 text-green-900">
+                    <div className={`${opsNeutralCard} p-4 rounded-lg`}>
+                      <h3 className="font-semibold mb-2 text-foreground">
                         Scaling Considerations
                       </h3>
-                      <ul className="text-sm text-green-800 space-y-1">
+                      <ul className="text-sm text-foreground space-y-1">
                         <li>• Test recipes at larger scales before events</li>
                         <li>• Consider equipment limitations</li>
                         <li>• Plan serving logistics and equipment needs</li>
@@ -264,11 +230,11 @@ export default function MenusPage() {
                   </div>
                 </div>
 
-                <div className="mt-8 pt-6 border-t">
+                <div className="mt-8 pt-6 border-t border-border">
                   <div className="flex justify-center">
                     <Button
                       onClick={() => setActiveTab("menus")}
-                      className="bg-orange-600 hover:bg-orange-700"
+                      className={opsPrimaryButton}
                     >
                       <Plus className="h-4 w-4 mr-2" />
                       Start Building Your Menu
@@ -293,7 +259,7 @@ export default function MenusPage() {
                     <p className="text-sm text-muted-foreground mb-3">
                       Perfect for business meetings and conferences
                     </p>
-                    <div className="space-y-1 text-xs text-gray-500">
+                    <div className="space-y-1 text-xs text-foreground">
                       <div>• Mixed green salad</div>
                       <div>• Herb-crusted chicken</div>
                       <div>• Roasted vegetables</div>
@@ -307,7 +273,7 @@ export default function MenusPage() {
                     <p className="text-sm text-muted-foreground mb-3">
                       Sophisticated finger foods for cocktail events
                     </p>
-                    <div className="space-y-1 text-xs text-gray-500">
+                    <div className="space-y-1 text-xs text-foreground">
                       <div>• Smoked salmon blinis</div>
                       <div>• Beef tenderloin crostini</div>
                       <div>• Goat cheese tartlets</div>
@@ -321,7 +287,7 @@ export default function MenusPage() {
                     <p className="text-sm text-muted-foreground mb-3">
                       Light refreshments for morning events
                     </p>
-                    <div className="space-y-1 text-xs text-gray-500">
+                    <div className="space-y-1 text-xs text-foreground">
                       <div>• Assorted pastries</div>
                       <div>• Fresh fruit platter</div>
                       <div>• Coffee and tea service</div>

@@ -37,6 +37,7 @@ import { usePlanAccess } from "@/hooks/usePlanAccess";
 import { useKitchenRole } from "@/hooks/useKitchenRole";
 import { useQuery } from "@tanstack/react-query";
 import { DEFAULT_GUEST_COUNT } from "@/lib/constants";
+import { opsIcon, opsOutlineButton, opsPrimaryButton } from "@/lib/operationsUi";
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -138,7 +139,7 @@ export default function HomePage() {
   }));
 
   return (
-    <div className="bg-background">
+    <div className="bg-muted/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome Section */}
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -178,15 +179,12 @@ export default function HomePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           {/* 0. Enterprise Operations & Invoice Scanner */}
           <Card
-            className="border-orange-200 dark:border-orange-900/60 hover:shadow-lg transition-shadow cursor-pointer relative overflow-hidden"
+            className="border-border bg-card shadow-sm hover:bg-muted/40 transition-colors cursor-pointer"
             onClick={() => navigate("/enterprise")}
           >
-            <div className="absolute top-0 right-0 bg-orange-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl">
-              ENTERPRISE SUITE
-            </div>
-            <CardHeader className="pb-3 pt-5">
+            <CardHeader className="pb-3">
               <div className="flex items-center space-x-2">
-                <ScanLine className="h-5 w-5 text-orange-600" />
+                <ScanLine className={opsIcon} aria-hidden />
                 <CardTitle className="text-lg">AI Invoice Scanner & POs</CardTitle>
               </div>
             </CardHeader>
@@ -199,7 +197,7 @@ export default function HomePage() {
                 <Badge variant="secondary">Auto PO Dispatch</Badge>
                 <Badge variant="secondary">POS Live Sync</Badge>
               </div>
-              <Button variant="outline" size="sm" className="w-full text-orange-700 dark:text-orange-400 border-orange-300 dark:border-orange-800 hover:bg-orange-500/10 font-bold">
+              <Button variant="outline" size="sm" className={`w-full ${opsOutlineButton}`}>
                 Launch Enterprise Suite
               </Button>
             </CardContent>
@@ -207,15 +205,12 @@ export default function HomePage() {
 
           {/* 0.1 Kitchen Staff & Roles (RBAC) */}
           <Card
-            className="border-blue-200 dark:border-blue-900/60 hover:shadow-lg transition-shadow cursor-pointer relative overflow-hidden"
+            className="border-border bg-card shadow-sm hover:bg-muted/40 transition-colors cursor-pointer"
             onClick={() => navigate("/team")}
           >
-            <div className="absolute top-0 right-0 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl">
-              STAFF PORTAL
-            </div>
-            <CardHeader className="pb-3 pt-5">
+            <CardHeader className="pb-3">
               <div className="flex items-center space-x-2">
-                <Users className="h-5 w-5 text-blue-600" />
+                <Users className={opsIcon} aria-hidden />
                 <CardTitle className="text-lg">Kitchen Staff & Roles</CardTitle>
               </div>
             </CardHeader>
@@ -228,22 +223,19 @@ export default function HomePage() {
                 <Badge variant="secondary">Cost Masking</Badge>
                 <Badge variant="secondary">Tablet Modes</Badge>
               </div>
-              <Button variant="outline" size="sm" className="w-full text-blue-700 dark:text-blue-400 border-blue-300 dark:border-blue-800 hover:bg-blue-500/10 font-bold">
+              <Button variant="outline" size="sm" className={`w-full ${opsOutlineButton}`}>
                 Manage Staff & Station Seats
               </Button>
             </CardContent>
           </Card>
           {/* 1. Actual vs Theoretical Costing */}
           <Card
-            className="border-amber-200 hover:shadow-lg transition-shadow cursor-pointer relative overflow-hidden"
+            className="border-border bg-card shadow-sm hover:bg-muted/40 transition-colors cursor-pointer"
             onClick={() => navigate("/analytics")}
           >
-            <div className="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl">
-              RESTOCK COMPETITIVE ADVANTAGE
-            </div>
-            <CardHeader className="pb-3 pt-5">
+            <CardHeader className="pb-3">
               <div className="flex items-center space-x-2">
-                <Scale className="h-5 w-5 text-amber-600" />
+                <Scale className={opsIcon} aria-hidden />
                 <CardTitle className="text-lg">Actual vs. Theoretical (AvT)</CardTitle>
               </div>
             </CardHeader>
@@ -256,7 +248,7 @@ export default function HomePage() {
                 <Badge variant="secondary">Variance %</Badge>
                 <Badge variant="secondary">Cost Leakage</Badge>
               </div>
-              <Button variant="outline" size="sm" className="w-full text-amber-700 border-amber-300 hover:bg-amber-50">
+              <Button variant="outline" size="sm" className={`w-full ${opsOutlineButton}`}>
                 Launch AvT Variance Engine
               </Button>
             </CardContent>
@@ -264,15 +256,12 @@ export default function HomePage() {
 
           {/* 2. Kitchen Prep Labels */}
           <Card
-            className="border-emerald-200 hover:shadow-lg transition-shadow cursor-pointer relative overflow-hidden"
+            className="border-border bg-card shadow-sm hover:bg-muted/40 transition-colors cursor-pointer"
             onClick={() => navigate("/prep-list")}
           >
-            <div className="absolute top-0 right-0 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl">
-              HACCP SAFETY
-            </div>
-            <CardHeader className="pb-3 pt-5">
+            <CardHeader className="pb-3">
               <div className="flex items-center space-x-2">
-                <Tag className="h-5 w-5 text-emerald-600" />
+                <Tag className={opsIcon} aria-hidden />
                 <CardTitle className="text-lg">Food Safety & Prep Labels</CardTitle>
               </div>
             </CardHeader>
@@ -285,7 +274,7 @@ export default function HomePage() {
                 <Badge variant="secondary">Expiry Calc</Badge>
                 <Badge variant="secondary">Print Ready</Badge>
               </div>
-              <Button variant="outline" size="sm" className="w-full text-emerald-700 border-emerald-300 hover:bg-emerald-50">
+              <Button variant="outline" size="sm" className={`w-full ${opsOutlineButton}`}>
                 Open Label Studio
               </Button>
             </CardContent>
@@ -293,15 +282,12 @@ export default function HomePage() {
 
           {/* 3. EP vs AP Yield Engineering */}
           <Card
-            className="border-orange-200 hover:shadow-lg transition-shadow cursor-pointer relative overflow-hidden"
+            className="border-border bg-card shadow-sm hover:bg-muted/40 transition-colors cursor-pointer"
             onClick={() => navigate("/unit-converter")}
           >
-            <div className="absolute top-0 right-0 bg-orange-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl">
-              YIELD TEST
-            </div>
-            <CardHeader className="pb-3 pt-5">
+            <CardHeader className="pb-3">
               <div className="flex items-center space-x-2">
-                <Percent className="h-5 w-5 text-orange-600" />
+                <Percent className={opsIcon} aria-hidden />
                 <CardTitle className="text-lg">EP / AP Yield Engineering</CardTitle>
               </div>
             </CardHeader>
@@ -314,7 +300,7 @@ export default function HomePage() {
                 <Badge variant="secondary">Cooking Shrink</Badge>
                 <Badge variant="secondary">True Cost</Badge>
               </div>
-              <Button variant="outline" size="sm" className="w-full text-orange-700 border-orange-300 hover:bg-orange-50">
+              <Button variant="outline" size="sm" className={`w-full ${opsOutlineButton}`}>
                 Run Yield Calculator
               </Button>
             </CardContent>
@@ -322,15 +308,12 @@ export default function HomePage() {
 
           {/* 4. Physical Stocktake & Cycle Count */}
           <Card
-            className="border-blue-200 hover:shadow-lg transition-shadow cursor-pointer relative overflow-hidden"
+            className="border-border bg-card shadow-sm hover:bg-muted/40 transition-colors cursor-pointer"
             onClick={() => navigate("/inventory")}
           >
-            <div className="absolute top-0 right-0 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl">
-              MOBILE READY
-            </div>
-            <CardHeader className="pb-3 pt-5">
+            <CardHeader className="pb-3">
               <div className="flex items-center space-x-2">
-                <ClipboardCheck className="h-5 w-5 text-blue-600" />
+                <ClipboardCheck className={opsIcon} aria-hidden />
                 <CardTitle className="text-lg">Cycle Count & Stocktake</CardTitle>
               </div>
             </CardHeader>
@@ -343,7 +326,7 @@ export default function HomePage() {
                 <Badge variant="secondary">Shrinkage $</Badge>
                 <Badge variant="secondary">Instant Sync</Badge>
               </div>
-              <Button variant="outline" size="sm" className="w-full text-blue-700 border-blue-300 hover:bg-blue-50">
+              <Button variant="outline" size="sm" className={`w-full ${opsOutlineButton}`}>
                 Start Stock Count
               </Button>
             </CardContent>
@@ -351,12 +334,12 @@ export default function HomePage() {
 
           {/* 5. Smart Recipe Scaling */}
           <Card
-            className="border-orange-200 hover:shadow-lg transition-shadow cursor-pointer"
+            className="border-border bg-card shadow-sm hover:bg-muted/40 transition-colors cursor-pointer"
             onClick={() => navigate("/guest-scaler")}
           >
             <CardHeader className="pb-3">
               <div className="flex items-center space-x-2">
-                <ChefHat className="h-5 w-5 text-orange-600" />
+                <ChefHat className={opsIcon} aria-hidden />
                 <CardTitle className="text-lg">Smart Recipe Scaling</CardTitle>
               </div>
             </CardHeader>
@@ -378,7 +361,7 @@ export default function HomePage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full text-orange-700 border-orange-300 hover:bg-orange-50"
+                className={`w-full ${opsOutlineButton}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   navigate("/guest-scaler");
@@ -391,12 +374,12 @@ export default function HomePage() {
 
           {/* 6. Event Management */}
           <Card
-            className="border-purple-200 hover:shadow-lg transition-shadow cursor-pointer"
+            className="border-border bg-card shadow-sm hover:bg-muted/40 transition-colors cursor-pointer"
             onClick={() => navigate("/events")}
           >
             <CardHeader className="pb-3">
               <div className="flex items-center space-x-2">
-                <Users className="h-5 w-5 text-purple-600" />
+                <Users className={opsIcon} aria-hidden />
                 <CardTitle className="text-lg">Banquet & Event Operations</CardTitle>
               </div>
             </CardHeader>
@@ -409,17 +392,17 @@ export default function HomePage() {
                 <Badge variant="secondary">Buffets</Badge>
                 <Badge variant="secondary">Canapés</Badge>
               </div>
-              <Button variant="outline" size="sm" className="w-full text-purple-700 border-purple-300 hover:bg-purple-50">
+              <Button variant="outline" size="sm" className={`w-full ${opsOutlineButton}`}>
                 View All Events
               </Button>
             </CardContent>
           </Card>
 
           {/* 7. AI Recipe Studio */}
-          <Card className="border-indigo-200 hover:shadow-lg transition-shadow">
+          <Card className="border-border bg-card shadow-sm">
             <CardHeader className="pb-3">
               <div className="flex items-center space-x-2">
-                <ChefHat className="h-5 w-5 text-indigo-600" />
+                <ChefHat className={opsIcon} aria-hidden />
                 <CardTitle className="text-lg">AI Recipe Studio</CardTitle>
               </div>
             </CardHeader>
@@ -429,7 +412,7 @@ export default function HomePage() {
               </p>
               {planAccessLoading || canAccess("ai") ? (
                 <Button
-                  className="w-full mt-3 text-indigo-700 border-indigo-300 hover:bg-indigo-50"
+                  className={`w-full mt-3 ${opsOutlineButton}`}
                   variant="outline"
                   onClick={() => navigate("/ai-studio")}
                 >
@@ -437,7 +420,7 @@ export default function HomePage() {
                 </Button>
               ) : (
                 <Button
-                  className="w-full mt-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white"
+                  className={`w-full mt-3 ${opsPrimaryButton}`}
                   onClick={() =>
                     navigate(
                       `/billing?from=${encodeURIComponent("/")}&requiredPlan=ai`
@@ -649,9 +632,7 @@ export default function HomePage() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="text-center">
-                <div className="bg-orange-100 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <Calculator className="h-6 w-6 text-orange-600" />
-                </div>
+                <Calculator className={`${opsIcon} mx-auto mb-4`} aria-hidden />
                 <h4 className="font-semibold mb-2 text-foreground">
                   Intelligent Recipe Scaling
                 </h4>
@@ -662,9 +643,7 @@ export default function HomePage() {
               </div>
 
               <div className="text-center">
-                <div className="bg-blue-100 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <ChefHat className="h-6 w-6 text-blue-600" />
-                </div>
+                <ChefHat className={`${opsIcon} mx-auto mb-4`} aria-hidden />
                 <h4 className="font-semibold mb-2 text-foreground">
                   Sub-Recipe Support
                 </h4>
@@ -675,9 +654,7 @@ export default function HomePage() {
               </div>
 
               <div className="text-center">
-                <div className="bg-green-100 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <ShoppingCart className="h-6 w-6 text-green-600" />
-                </div>
+                <ShoppingCart className={`${opsIcon} mx-auto mb-4`} aria-hidden />
                 <h4 className="font-semibold mb-2 text-foreground">
                   Smart Shopping Lists
                 </h4>
