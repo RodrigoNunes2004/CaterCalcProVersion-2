@@ -20,11 +20,12 @@ import {
 } from "../services/analyticsSummaryExport.js";
 
 const router = Router();
-router.use((_req, res, next) => {
+// Mounted on /api: pathless middleware here would also run for every router registered after this one.
+router.use("/analytics", (_req, res, next) => {
   res.setHeader("Cache-Control", "private, no-store, must-revalidate");
   next();
 });
-router.use(authMiddleware, requireBillingAccess, requirePlan("pro"));
+router.use("/analytics", authMiddleware, requireBillingAccess, requirePlan("pro"));
 
 router.get("/analytics/overview", async (req: AuthRequest, res) => {
   try {
