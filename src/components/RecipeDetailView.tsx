@@ -67,8 +67,8 @@ export default function RecipeDetailView({
       ? knownSubtotal
       : knownSubtotal / scaleFactor;
 
-  const aiApprovalStatus = String((recipe as { aiApprovalStatus?: string }).aiApprovalStatus || "approved");
-  const aiCostingStatus = String((recipe as { aiCostingStatus?: string }).aiCostingStatus || "complete");
+  const aiApprovalStatus = String(recipe.aiApprovalStatus || "approved");
+  const aiCostingStatus = String(recipe.aiCostingStatus || "complete");
   const costingIncomplete = !costingComplete || aiCostingStatus !== "complete";
   const unpricedCount = costCalc?.unpricedIngredientCount ?? 0;
   const conversionErrors = costCalc?.conversionErrorCount ?? 0;
@@ -121,10 +121,10 @@ export default function RecipeDetailView({
               >
                 {String(recipe.category) || "main"}
               </Badge>
-              {(recipe as { isAIGenerated?: boolean }).isAIGenerated && (
+              {recipe.isAIGenerated && (
                 <Badge variant="secondary">AI</Badge>
               )}
-              {(recipe as { isAIGenerated?: boolean }).isAIGenerated &&
+              {recipe.isAIGenerated &&
                 aiApprovalStatus !== "approved" && (
                   <Badge variant="outline" className="border-amber-500 text-amber-700">
                     Draft — not approved for menus
