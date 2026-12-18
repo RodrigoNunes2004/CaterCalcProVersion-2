@@ -53,7 +53,7 @@ Dominant symptom: domain types inferred as `{ id?: unknown[]; ... }` and Drizzle
 
 ## 2. Local dirty-tree baseline
 
-The primary working tree at `D:\saasProjects\caterCalcProVersion-2` remains **dirty** with unrelated Yield / Enterprise / marketing WIP and was **not modified** by this recovery.
+The primary working tree at `D:\saasProjects\cater-calc\caterCalcProVersion-2` remains **dirty** with unrelated Yield / Enterprise / marketing WIP and was **not modified** by this recovery.
 
 Dirty-tree TypeScript count was previously reported as ~62 pre-existing errors plus WIP-driven variance. This recovery reproduced CI against the **committed** feature tip only (worktree), so dirty-tree error totals were not used as the fix target.
 

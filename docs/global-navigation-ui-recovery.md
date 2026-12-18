@@ -2,7 +2,7 @@
 
 **Status:** Implementation complete — awaiting product owner approval (not committed)  
 **Date:** 2026-12-07  
-**Worktree:** `D:\saasProjects\caterCalcPro-nav-redesign`  
+**Worktree:** `D:\saasProjects\cater-calc\caterCalcPro-nav-redesign`  
 **Branch:** `fix/p0-global-nav-redesign` (from `origin/fix/p0-recipe-costing-pr` @ `de794be`)  
 **Proposed commit:** `fix(ui): establish full-width responsive navigation and prevent layout regressions`
 

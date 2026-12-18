@@ -215,7 +215,7 @@ New tests:
 3. **Yield migration sequencing:** PR tree has `0000`–`0003`, then `0005_ai_recipe_draft_ingredients`, `0006_recipe_images`. Primary WIP holds `drizzle/0004_yield_batches.sql`. Merging Yield later must insert/reconcile `0004` between `0003` and `0005` **or** renumber Yield after `0006` with an explicit plan — do not renumber applied `0005`/`0006` casually.
 4. **Hosted multimodal / Vercel Blob** — still out of scope; keep disabled.
 5. **Phase D.5 / E** — not started.
-6. Primary dirty tree `D:\saasProjects\caterCalcProVersion-2` preserved (Yield/Enterprise/marketing WIP untouched).
+6. Primary dirty tree `D:\saasProjects\cater-calc\caterCalcProVersion-2` preserved (Yield/Enterprise/marketing WIP untouched).
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Status:** Implemented and verified (awaiting commit approval)  
 **Proposed commit:** `fix(ui): improve Enterprise banner contrast and theme accessibility`  
-**Worktree:** `D:\saasProjects\caterCalcPro-nav-redesign`  
+**Worktree:** `D:\saasProjects\cater-calc\caterCalcPro-nav-redesign`  
 **Also mirrored banner markup on primary** `caterCalcProVersion-2` `EnterprisePage.tsx` (banner block only)
 
 ## Confirmed root cause

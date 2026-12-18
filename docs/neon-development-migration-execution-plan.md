@@ -50,7 +50,7 @@ Prefer **unpooled / direct** URL for `drizzle-kit migrate` (DDL + migration jour
 # the 0003 menu_id idempotency patch and the agreed 0005 journal decision.
 
 # 1) Load ONLY neon-development local file (do not Print values)
-$envFile = 'D:\saasProjects\caterCalcProVersion-2\.env.neon-development.local'
+$envFile = 'D:\saasProjects\cater-calc\caterCalcProVersion-2\.env.neon-development.local'
 Get-Content $envFile | ForEach-Object {
   if ($_ -match '^\s*#' -or $_ -match '^\s*$') { return }
   if ($_ -match '^([^=]+)=(.*)$') {

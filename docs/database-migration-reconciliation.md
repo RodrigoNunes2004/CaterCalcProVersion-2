@@ -3,7 +3,7 @@
 **Date:** 2026-12-07  
 **Baseline commit:** `78b761c` (`origin/fix/p0-recipe-costing-pr`)  
 **Worktree:** `D:\saasProjects\ccp-ci-ts`  
-**Primary dirty tree:** `D:\saasProjects\caterCalcProVersion-2` (Yield WIP preserved; **not modified**)  
+**Primary dirty tree:** `D:\saasProjects\cater-calc\caterCalcProVersion-2` (Yield WIP preserved; **not modified**)  
 **Mode:** Corrections implemented; local rehearsed; **Neon-dev migrated** 2026-12-07 — **no production DDL**, no commit/push yet.  
 See [neon-development-migration-verification.md](./neon-development-migration-verification.md).
 
