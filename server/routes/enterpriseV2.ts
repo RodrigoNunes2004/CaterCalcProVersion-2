@@ -1701,14 +1701,19 @@ router.post("/enterprise/accounting/sync", async (req: AuthRequest, res: Respons
 // ---------- Item 13: Locations + Transfers ----------
 
 router.get("/enterprise/locations", async (req: AuthRequest, res: Response) => {
-  const organizationId = getOrgId(req);
-  await ensureLocationSeedForOrg(organizationId);
-  const rows = await db
-    .select()
-    .from(locations)
-    .where(eq(locations.organizationId, organizationId))
-    .orderBy(desc(locations.createdAt));
-  res.json({ locations: rows });
+  try {
+    const organizationId = getOrgId(req);
+    await ensureLocationSeedForOrg(organizationId);
+    const rows = await db
+      .select()
+      .from(locations)
+      .where(eq(locations.organizationId, organizationId))
+      .orderBy(desc(locations.createdAt));
+    res.json({ locations: rows });
+  } catch (error) {
+    console.error("Error listing enterprise locations:", error);
+    res.status(500).json({ error: "Failed to list enterprise locations" });
+  }
 });
 
 router.post("/enterprise/locations", async (req: AuthRequest, res: Response) => {

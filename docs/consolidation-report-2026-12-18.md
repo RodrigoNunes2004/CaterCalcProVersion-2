@@ -3,7 +3,8 @@
 **Date:** 2026-12-18  
 **Primary path for daily development:** `D:\saasProjects\cater-calc\caterCalcProVersion-2`  
 **Branch:** `integration/catercalcpro-consolidation`  
-**Final commit:** `e9414b6f5122ea12f4a478851b1336e4ee57b507`
+**Authoritative baseline:** tip of `integration/catercalcpro-consolidation` (acceptance bootstrap landed after `4f720c1`)  
+**Canonical doc:** [authoritative-development-baseline.md](./authoritative-development-baseline.md) · [deferred-migration-0005.md](./deferred-migration-0005.md)
 
 ## Recovery snapshots (preserved)
 
@@ -47,11 +48,25 @@
 | AppShell/Navigator vs `ccp-ui-from-main` | Identical hashes |
 | Landing videos V5 / V5 / V8 | Present under `public/videos/` |
 
-### Not fully exercised in this pass (remaining)
+### Product acceptance (isolated PGLite, 2026-12-18)
 
-- Live subscription demo-account browser session against running server (Demo QA still documented for `ccp-ui-from-main` @ `fd45a56`; plan-gate unit suite covers Starter entitlements)
-- Isolated Neon migrate dry-run (PGlite local files preserved in backup; journal now includes yield)
-- Interactive calculator / AI Studio click-through (covered by unit tests; full UI flow needs running app)
+Server: http://localhost:3010 with `PGLITE_DATA_DIR=./.pglite-acceptance` and placeholder `DATABASE_URL`.
+
+| Area | Result |
+|------|--------|
+| Plans starter / pro / ai / enterprise | Pass — register + `/api/dev/fixtures/plan`, entitlement probes OK |
+| Recipe costing | Pass — list `totalCost` / `costPerServing` computed |
+| Yield history + CSV | Pass — `POST /api/yield-batches`, list, `POST .../export.csv` |
+| Analytics + GST CSV | Pass — overview/summary; `/api/analytics/gst/export/csv` |
+| Enterprise locations / PO suggestions | Pass after locations bootstrap fix |
+| AI usage gate | Pass — starter/pro 403; ai/enterprise reachable |
+| Unit converter / yield math | Pass — vitest (`unitConverter`, `yieldEngineering`, `numericDisplay`) |
+| Migration journal 0000–0004, 0006 (0005 deferred) | Pass — `migrationChain.test.ts` (5/5) + PGLite journal apply |
+| Marketing videos V5 / V5 / V8 | Pass — assets 200; modal playback + captions/cues in browser |
+
+Acceptance harness: `CaterCalcPro-Demo-Local/acceptance-consolidated.mjs` (results JSON beside it).
+
+Acceptance bootstrap committed on this branch: drizzle journal apply + `locations` create-order + single-flight `initStorage` + enterprise locations error handling — see [authoritative-development-baseline.md](./authoritative-development-baseline.md).
 
 ## UI baseline screenshots
 
@@ -62,27 +77,13 @@ Stored under `_consolidation-backups\20261218-125532\final-report\screenshots\` 
 - Landing baseline: `CaterCalcPro-Demo-Local/landing-header-qa/after-1280.png`
 - Enterprise banner: `e2e/screenshots/enterprise-banner/light.png` / `dark.png`
 
-## Worktrees safe to retire later (do not delete yet)
+## Worktrees
 
-After you are satisfied with daily use of the primary:
-
-- `caterCalcPro-devtools-free-record`
-- `caterCalcProVersion-2-ci-recovery`
-- `caterCalcProVersion-2-costing-verify`
-- `caterCalcProVersion-2-phase-a2`
-- `ccp-ui-clean` (detached duplicate of UI commit)
-- AppData `ccp-ui-baseline` (detached)
-
-**Keep for now:**
-
-- `ccp-ui-from-main` — approved UI/demo baseline reference
-- `ccp-ci-ts` — feature-line UI source reference
-- `caterCalcPro-nav-redesign` — recovery branch still checked out here
-- `ccp-ui-baseline` (plan-gate branch) — historical reference for `e2f01ca`
+Full evidence table: [worktree-retirement-candidates-2026-12-18.md](./worktree-retirement-candidates-2026-12-18.md).
 
 ## Daily development
 
 Open: **`D:\saasProjects\cater-calc\caterCalcProVersion-2`**  
-Checkout: **`integration/catercalcpro-consolidation`** @ **`e9414b6f5122ea12f4a478851b1336e4ee57b507`**
+Checkout: **`integration/catercalcpro-consolidation`** @ **`4f720c1`**
 
-No push, no merge to remote main, no production deploy performed.
+No push, no merge to remote main, no production deploy performed. Recovery snapshots preserved.

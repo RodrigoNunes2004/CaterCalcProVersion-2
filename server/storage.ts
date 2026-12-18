@@ -2,6 +2,9 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
 import { eq, like, ilike, desc, asc, and, or, count, sql, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
+import { existsSync, readFileSync } from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import * as schema from "../shared/schema.js";
 import { ensureAuthTables, ensureOrganizationIdColumns } from "./lib/ensureAuthTables.js";
 import { computeIngredientLineCost, roundMoney2 } from "./lib/recipeLineCost.js";
@@ -725,6 +728,25 @@ async function ensureOperationalExtensionTables() {
     );
   `);
 
+  // locations must exist before any FK that references them (xero mappings, transfers, etc.)
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "locations" (
+      "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+      "organization_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE cascade,
+      "code" varchar(30) NOT NULL,
+      "name" text NOT NULL,
+      "timezone" varchar(80) NOT NULL DEFAULT 'Pacific/Auckland',
+      "currency" varchar(10) NOT NULL DEFAULT 'NZD',
+      "default_gst_rate" numeric(6, 4) NOT NULL DEFAULT '0.1500',
+      "address" text,
+      "is_active" boolean NOT NULL DEFAULT true,
+      "branding_json" text NOT NULL DEFAULT '{}',
+      "settings_json" text NOT NULL DEFAULT '{}',
+      "created_at" timestamp DEFAULT now() NOT NULL,
+      "updated_at" timestamp DEFAULT now() NOT NULL
+    );
+  `);
+
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "xero_location_mappings" (
       "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -1034,24 +1056,6 @@ async function ensureOperationalExtensionTables() {
       "reviewed_at" timestamp,
       "published_at" timestamp,
       "final_accepted_text" text,
-      "created_at" timestamp DEFAULT now() NOT NULL,
-      "updated_at" timestamp DEFAULT now() NOT NULL
-    );
-  `);
-
-  await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS "locations" (
-      "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-      "organization_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE cascade,
-      "code" varchar(30) NOT NULL,
-      "name" text NOT NULL,
-      "timezone" varchar(80) NOT NULL DEFAULT 'Pacific/Auckland',
-      "currency" varchar(10) NOT NULL DEFAULT 'NZD',
-      "default_gst_rate" numeric(6, 4) NOT NULL DEFAULT '0.1500',
-      "address" text,
-      "is_active" boolean NOT NULL DEFAULT true,
-      "branding_json" text NOT NULL DEFAULT '{}',
-      "settings_json" text NOT NULL DEFAULT '{}',
       "created_at" timestamp DEFAULT now() NOT NULL,
       "updated_at" timestamp DEFAULT now() NOT NULL
     );
@@ -1562,26 +1566,115 @@ async function ensureYieldBatchesTable() {
   `);
 }
 
-// Run schema sync then sample data
+/**
+ * PGLite-only: apply active drizzle journal SQL in order so core kitchen tables
+ * (recipes/events/ingredients) exist before extension ensure* helpers that FK them.
+ * Neon/Postgres continues to use drizzle-kit migrate.
+ */
+async function applyActiveDrizzleMigrations(): Promise<void> {
+  if (isRealDatabaseUrl(process.env.DATABASE_URL)) return;
+  const client = getPgliteClient();
+  if (!client) return;
+
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const drizzleDir = path.join(root, "drizzle");
+  const journalPath = path.join(drizzleDir, "meta", "_journal.json");
+  if (!existsSync(journalPath)) {
+    console.warn("Drizzle journal missing; skipping PGLite journal apply");
+    return;
+  }
+
+  const journal = JSON.parse(readFileSync(journalPath, "utf8")) as {
+    entries: Array<{ tag: string }>;
+  };
+
+  await client.exec(`
+    CREATE TABLE IF NOT EXISTS "__drizzle_migrations" (
+      "id" serial PRIMARY KEY,
+      "hash" text NOT NULL UNIQUE,
+      "created_at" bigint
+    );
+  `);
+
+  for (const entry of journal.entries) {
+    const tag = entry.tag;
+    const sqlPath = path.join(drizzleDir, `${tag}.sql`);
+    if (!existsSync(sqlPath)) {
+      console.warn(`Missing migration SQL for journal tag ${tag}`);
+      continue;
+    }
+    const already = await client.query(
+      `SELECT 1 FROM "__drizzle_migrations" WHERE "hash" = $1 LIMIT 1`,
+      [tag]
+    );
+    if ((already.rows?.length || 0) > 0) continue;
+
+    const sqlText = readFileSync(sqlPath, "utf8");
+    console.log(`Applying drizzle migration ${tag} to PGLite...`);
+    // Apply statement-by-statement (matches local bootstrap-pglite verify scripts).
+    // Per-statement "already exists" is OK because ensureAuthTables / ensureMenusTable
+    // may have created overlapping objects before the journal runs.
+    for (const stmt of sqlText.split("--> statement-breakpoint")) {
+      const s = stmt.trim();
+      if (!s) continue;
+      try {
+        await client.exec(s);
+      } catch (err: any) {
+        const msg = String(err?.message || err);
+        const isDrop = /^\s*ALTER\s+TABLE[\s\S]*DROP\s+CONSTRAINT/i.test(s);
+        // Idempotent with ensure* helpers and partial re-applies on PGLite.
+        if (
+          /already exists/i.test(msg) ||
+          (isDrop && (/does not exist/i.test(msg) || err?.code === "42704"))
+        ) {
+          console.warn(`Migration ${tag}: skipped idempotent statement (${msg.split("\n")[0]})`);
+          continue;
+        }
+        console.error(`Failed applying drizzle migration ${tag}:`, err);
+        throw err;
+      }
+    }
+    await client.query(
+      `INSERT INTO "__drizzle_migrations" ("hash", "created_at") VALUES ($1, $2)
+       ON CONFLICT ("hash") DO NOTHING`,
+      [tag, Date.now()]
+    );
+    console.log(`Applied drizzle migration ${tag}`);
+  }
+}
+
+let initStoragePromise: Promise<void> | null = null;
+
+// Run schema sync then sample data (single-flight — import IIFE and index.ts both call this)
 export async function initStorage(): Promise<void> {
-  await ensureAuthTables();
-  await ensureMenusTable();
-  await ensureInventoryTable();
-  await ensureYieldBatchesTable();
-  await ensurePrepWorkflowTables();
-  await ensureOrganizationBillingColumns();
+  if (initStoragePromise) return initStoragePromise;
+  initStoragePromise = (async () => {
+    await ensureAuthTables();
+    await applyActiveDrizzleMigrations();
+    await ensureMenusTable();
+    await ensureInventoryTable();
+    await ensureYieldBatchesTable();
+    await ensurePrepWorkflowTables();
+    await ensureOrganizationBillingColumns();
+    try {
+      await ensureAdvancedFeatureTables();
+    } catch (err) {
+      console.warn("Advanced feature tables skipped (missing parent relations):", err);
+    }
+    try {
+      await ensureOperationalExtensionTables();
+    } catch (err) {
+      console.warn("Operational extension tables skipped:", err);
+    }
+    await ensureOrganizationIdColumns();
+    await safeInitializeSampleData();
+  })();
   try {
-    await ensureAdvancedFeatureTables();
+    await initStoragePromise;
   } catch (err) {
-    console.warn("Advanced feature tables skipped (missing parent relations):", err);
+    initStoragePromise = null;
+    throw err;
   }
-  try {
-    await ensureOperationalExtensionTables();
-  } catch (err) {
-    console.warn("Operational extension tables skipped:", err);
-  }
-  await ensureOrganizationIdColumns();
-  await safeInitializeSampleData();
 }
 
 (async () => {
