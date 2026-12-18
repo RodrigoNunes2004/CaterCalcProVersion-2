@@ -56,3 +56,8 @@ drizzle/schema.ts
 test-results/
 playwright-report/
 
+
+# Oversized marketing source archives / raw recordings (shipped videos live under public/videos/)
+CaterCalcPro-Video-01-*.zip
+marketing/**/recordings/*.webm
+marketing/video-02/recordings/page@*.webm
