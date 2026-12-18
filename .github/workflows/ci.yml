@@ -43,3 +43,10 @@ jobs:
 
       - name: Unit tests
         run: pnpm test
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Navigation layout regression
+        run: pnpm run test:nav
+

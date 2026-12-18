@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Enterprise banner a11y fixture</title>
+    <style>
+      :root {
+        --bg-start: #fff4ec;
+        --bg-end: #ffffff;
+        --heading: #18181b;
+        --paragraph: #475569;
+        --badge-bg: #fce3d4;
+        --badge-text: #9a3412;
+        --border: #f1cdbb;
+        --primary-btn: #c2410c;
+      }
+      html.dark {
+        --bg-start: #30231d;
+        --bg-end: #18181b;
+        --heading: #fafafa;
+        --paragraph: #cbd5e1;
+        --badge-bg: #492c20;
+        --badge-text: #fdba91;
+        --border: #65402e;
+        --primary-btn: #c2410c;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #f8fafc;
+      }
+      html.dark body {
+        background: #0c0a09;
+      }
+      #banner {
+        margin: 24px;
+        padding: 32px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: linear-gradient(to right, var(--bg-start), var(--bg-end));
+      }
+      #badge {
+        display: inline-flex;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: var(--badge-bg);
+        color: var(--badge-text);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      #heading {
+        color: var(--heading);
+        font-size: 32px;
+        font-weight: 900;
+        margin: 8px 0;
+      }
+      #description {
+        color: var(--paragraph);
+        font-size: 16px;
+        max-width: 42rem;
+        margin: 0;
+      }
+      #primary {
+        margin-top: 16px;
+        background: var(--primary-btn);
+        color: #ffffff;
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="banner" data-testid="enterprise-hub-banner">
+      <div id="badge" data-testid="enterprise-hub-badge">Enterprise Operations Hub</div>
+      <h1 id="heading" data-testid="enterprise-hub-heading">
+        Automated Kitchen Operating System
+      </h1>
+      <p id="description" data-testid="enterprise-hub-description">
+        Eliminate manual supplier typing with AI invoice scanning, auto-dispatch POs when
+        par falls low, deplete stock live with POS registers, and reconcile directly to
+        Xero/QuickBooks.
+      </p>
+      <button id="primary" data-testid="enterprise-hub-primary" type="button">
+        Enterprise Plan Details
+      </button>
+    </div>
+  </body>
+</html>
