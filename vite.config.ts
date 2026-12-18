@@ -21,7 +21,6 @@ export default defineConfig({
   server: {
     port: parseInt(process.env.VITE_DEV_PORT || "3000", 10),
     host: true,
-    historyApiFallback: true,
     hmr: {
       port: parseInt(process.env.VITE_DEV_PORT || "3000", 10),
       host: process.env.VITE_DEV_HOST || "localhost",
