@@ -8,7 +8,7 @@ A comprehensive catering management application built with React, TypeScript, an
 |--|--|
 | Path | `D:\saasProjects\cater-calc\caterCalcProVersion-2` |
 | Branch | `integration/catercalcpro-consolidation` |
-| Commit | `473ed61` |
+| Commit | tip of branch — run `git rev-parse --short HEAD` |
 
 Details: [docs/authoritative-development-baseline.md](./docs/authoritative-development-baseline.md). Consolidation notes: [docs/consolidation-report-2026-12-18.md](./docs/consolidation-report-2026-12-18.md). Deferred `0005`: [docs/deferred-migration-0005.md](./docs/deferred-migration-0005.md).
 

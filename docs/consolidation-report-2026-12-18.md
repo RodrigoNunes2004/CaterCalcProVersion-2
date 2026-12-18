@@ -3,7 +3,7 @@
 **Date:** 2026-12-18  
 **Primary path for daily development:** `D:\saasProjects\cater-calc\caterCalcProVersion-2`  
 **Branch:** `integration/catercalcpro-consolidation`  
-**Authoritative baseline commit:** `473ed61` (`473ed614548808e4a93543a9d2bde3627f253fd6`)
+**Authoritative baseline:** tip of `integration/catercalcpro-consolidation` (`git rev-parse HEAD`; last documented `39089de`)
 **Canonical doc:** [authoritative-development-baseline.md](./authoritative-development-baseline.md) · [deferred-migration-0005.md](./deferred-migration-0005.md)
 
 ## Recovery snapshots (preserved)
@@ -84,6 +84,6 @@ Full evidence table: [worktree-retirement-candidates-2026-12-18.md](./worktree-r
 ## Daily development
 
 Open: **`D:\saasProjects\cater-calc\caterCalcProVersion-2`**  
-Checkout: **`integration/catercalcpro-consolidation`** @ **`473ed61`**
+Checkout: **`integration/catercalcpro-consolidation`** (tip)
 
 No push, no merge to remote main, no production deploy performed. Recovery snapshots preserved.
