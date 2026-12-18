@@ -1,5 +1,4 @@
-import {
-  pgTable,
+ pgTable,
   text,
   timestamp,
   boolean,
@@ -1287,6 +1286,30 @@ export const enterpriseExtensionMetrics = pgTable("enterprise_extension_metrics"
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+/** Saved EP/AP yield engineering batches — independent of inventory and recipe costing. */
+export const yieldBatches = pgTable("yield_batches", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organizationId: uuid("organization_id")
+    .references(() => organizations.id, { onDelete: "cascade" })
+    .notNull(),
+  ingredientName: text("ingredient_name").notNull(),
+  preparationLabel: text("preparation_label"),
+  batchDate: timestamp("batch_date").notNull().defaultNow(),
+  /** measured | estimated */
+  yieldSource: varchar("yield_source", { length: 20 }).notNull(),
+  purchasedWeightG: decimal("purchased_weight_g", { precision: 14, scale: 4 }).notNull(),
+  usableWeightG: decimal("usable_weight_g", { precision: 14, scale: 4 }).notNull(),
+  yieldPercent: decimal("yield_percent", { precision: 8, scale: 4 }).notNull(),
+  lossPercent: decimal("loss_percent", { precision: 8, scale: 4 }).notNull(),
+  purchaseCost: decimal("purchase_cost", { precision: 12, scale: 4 }).notNull(),
+  currency: varchar("currency", { length: 8 }).notNull().default("NZD"),
+  costPerUsableKg: decimal("cost_per_usable_kg", { precision: 12, scale: 6 }),
+  portionSizeGrams: decimal("portion_size_grams", { precision: 10, scale: 2 }),
+  portionCost: decimal("portion_cost", { precision: 12, scale: 6 }),
+  inputJson: text("input_json").notNull().default("{}"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 // Zod schemas for validation
 export const insertOrganizationSchema = createInsertSchema(organizations);
@@ -1420,6 +1443,9 @@ export const selectEnterpriseFeatureFlagSchema = createSelectSchema(enterpriseFe
 export const insertEnterpriseExtensionMetricSchema = createInsertSchema(enterpriseExtensionMetrics);
 export const selectEnterpriseExtensionMetricSchema = createSelectSchema(enterpriseExtensionMetrics);
 
+export const insertYieldBatchSchema = createInsertSchema(yieldBatches);
+export const selectYieldBatchSchema = createSelectSchema(yieldBatches);
+export const updateYieldBatchSchema = insertYieldBatchSchema.partial();
 
 export const insertInventorySchema = createInsertSchema(inventory);
 export const selectInventorySchema = createSelectSchema(inventory);
@@ -1560,6 +1586,8 @@ export type EnterpriseFeatureFlag = typeof enterpriseFeatureFlags.$inferSelect;
 export type InsertEnterpriseFeatureFlag = typeof enterpriseFeatureFlags.$inferInsert;
 export type EnterpriseExtensionMetric = typeof enterpriseExtensionMetrics.$inferSelect;
 export type InsertEnterpriseExtensionMetric = typeof enterpriseExtensionMetrics.$inferInsert;
+export type YieldBatch = typeof yieldBatches.$inferSelect;
+export type InsertYieldBatch = typeof yieldBatches.$inferInsert;
 
 export type Inventory = typeof inventory.$inferSelect;
 export type InsertInventory = typeof inventory.$inferInsert;
@@ -1581,3 +1609,4 @@ export type EventWithRecipes = Event & {
 export type MenuWithRecipes = Menu & {
   recipes: (MenuRecipe & { recipe: Recipe })[];
 };
+

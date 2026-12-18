@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { and, eq, sql } from "drizzle-orm";
-import { eventSnapshots } from "../../shared/schema.js";
+import { and, desc, eq, gte, ilike, lte, sql } from "drizzle-orm";
+import { eventSnapshots, yieldBatches } from "../../shared/schema.js";
+import { aggregateMeasuredYields } from "../../shared/yieldEngineering.js";
 import { authMiddleware, type AuthRequest } from "../middleware/auth.js";
 import { requireBillingAccess } from "../middleware/billing.js";
 import { requirePlan } from "../middleware/plan.js";
@@ -209,6 +210,68 @@ router.get("/analytics/events/:id/snapshots", async (req: AuthRequest, res) => {
   } catch (error) {
     console.error("Failed to fetch event snapshots:", error);
     return res.status(500).json({ error: "Failed to fetch event snapshots" });
+  }
+});
+
+/** Measured yield batches only — estimated records are excluded from kitchen waste analytics. */
+router.get("/analytics/yield-waste", async (req: AuthRequest, res) => {
+  try {
+    const organizationId = req.auth!.organizationId;
+    const conditions = [
+      eq(yieldBatches.organizationId, organizationId),
+      eq(yieldBatches.yieldSource, "measured"),
+    ];
+
+    if (typeof req.query.ingredient === "string" && req.query.ingredient) {
+      conditions.push(ilike(yieldBatches.ingredientName, `%${req.query.ingredient}%`));
+    }
+    if (typeof req.query.preparation === "string" && req.query.preparation) {
+      conditions.push(ilike(yieldBatches.preparationLabel, `%${req.query.preparation}%`));
+    }
+    if (typeof req.query.startDate === "string" && req.query.startDate) {
+      conditions.push(gte(yieldBatches.batchDate, new Date(req.query.startDate)));
+    }
+    if (typeof req.query.endDate === "string" && req.query.endDate) {
+      conditions.push(lte(yieldBatches.batchDate, new Date(req.query.endDate)));
+    }
+
+    const rows = await db
+      .select()
+      .from(yieldBatches)
+      .where(and(...conditions))
+      .orderBy(desc(yieldBatches.batchDate));
+
+    const toNum = (v: unknown) => {
+      const n = typeof v === "number" ? v : Number(v);
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    const aggregate = aggregateMeasuredYields(
+      rows.map((r) => ({
+        purchasedWeightG: toNum(r.purchasedWeightG),
+        usableWeightG: toNum(r.usableWeightG),
+        purchaseCost: toNum(r.purchaseCost),
+        currency: r.currency,
+      }))
+    );
+
+    return res.json({
+      batches: rows.map((r) => ({
+        ...r,
+        purchasedWeightG: toNum(r.purchasedWeightG),
+        usableWeightG: toNum(r.usableWeightG),
+        yieldPercent: toNum(r.yieldPercent),
+        lossPercent: toNum(r.lossPercent),
+        purchaseCost: toNum(r.purchaseCost),
+        costPerUsableKg: r.costPerUsableKg == null ? null : toNum(r.costPerUsableKg),
+        portionCost: r.portionCost == null ? null : toNum(r.portionCost),
+      })),
+      aggregate,
+      note: "Only measured yield batches are included. Estimated records are excluded.",
+    });
+  } catch (error) {
+    console.error("Failed to load yield/waste analytics:", error);
+    return res.status(500).json({ error: "Failed to load yield/waste analytics" });
   }
 });
 

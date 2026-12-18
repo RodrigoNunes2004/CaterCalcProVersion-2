@@ -22,6 +22,7 @@ import {
   posDepletionLogs,
   posDepletionMappings,
   posSalesEvents,
+  recipeIngredients,
   supplierInvoicePriceApprovals,
   supplierInvoiceLines,
   supplierInvoices,
@@ -35,6 +36,18 @@ import {
 import { authMiddleware, type AuthRequest } from "../middleware/auth.js";
 import { requireBillingAccess } from "../middleware/billing.js";
 import { requirePlan } from "../middleware/plan.js";
+import {
+  clampRolloutPct,
+  isFeatureFlagEffective,
+  normalizeExtensionKey,
+  sanitizeTargetLocations,
+} from "../lib/enterpriseExtensions.js";
+import { computeRequiredIngredientQty, pickBestPosMapping } from "../lib/posDepletion.js";
+import {
+  orderNumberFromIdempotencyKey,
+  toSafePortalEmail,
+  trackingRefFromIdempotencyKey,
+} from "../lib/portalDispatch.js";
 import {
   createCreditNoteDraft,
   disconnectXero,
@@ -135,7 +148,7 @@ function hasWriteRole(req: AuthRequest): boolean {
 }
 
 async function canAccessLocation(req: AuthRequest, locationId: string | null): Promise<boolean> {
-  if (!locationId) return true;
+  if (!locationId) return hasWriteRole(req);
   const organizationId = getOrgId(req);
   const [location] = await db
     .select({ id: locations.id })
@@ -159,6 +172,45 @@ async function canAccessLocation(req: AuthRequest, locationId: string | null): P
     )
     .limit(1);
   return Boolean(membership);
+}
+
+function canReadScopedRecord(
+  req: AuthRequest,
+  allowedLocationIds: Set<string>,
+  locationId: string | null
+): boolean {
+  if (hasWriteRole(req)) return true;
+  if (!locationId) return false;
+  return allowedLocationIds.has(locationId);
+}
+
+async function listAccessibleLocationIds(req: AuthRequest): Promise<string[]> {
+  const organizationId = getOrgId(req);
+  if (hasWriteRole(req)) {
+    const all = await db
+      .select({ id: locations.id })
+      .from(locations)
+      .where(eq(locations.organizationId, organizationId));
+    return all.map((row) => row.id);
+  }
+  const rows = await db
+    .select({ locationId: locationUsers.locationId })
+    .from(locationUsers)
+    .where(
+      and(
+        eq(locationUsers.organizationId, organizationId),
+        eq(locationUsers.userId, req.auth!.userId),
+        eq(locationUsers.status, "active")
+      )
+    );
+  return rows.map((row) => row.locationId);
+}
+
+function sanitizePosConnection(connection: any) {
+  return {
+    ...connection,
+    credentialsRef: connection?.credentialsRef ? "stored_server_side" : null,
+  };
 }
 
 function buildInvoiceSourceHash(payload: {
@@ -255,10 +307,21 @@ async function reconcileDispatchAttemptFromProvider(input: {
         details: { provider, reconciled: true, fixture: true },
       };
     }
+    // Demo/sandbox behavior: unresolved "unknown" attempts eventually settle so UI users
+    // can continue workflows without manual DB intervention.
+    const attemptedAtMs = input.attempt?.attemptedAt ? new Date(input.attempt.attemptedAt).getTime() : 0;
+    const ageMs = attemptedAtMs ? Date.now() - attemptedAtMs : 0;
+    if (ageMs >= 15_000) {
+      return {
+        outcome: "succeeded",
+        providerStatus: "delivered",
+        details: { provider, reconciled: true, fixture: true, autoResolvedAfterMs: ageMs },
+      };
+    }
     return {
       outcome: "unknown",
       providerStatus: "status_pending",
-      details: { provider, reconciled: false, fixture: true },
+      details: { provider, reconciled: false, fixture: true, pendingAgeMs: ageMs },
     };
   }
 
@@ -932,13 +995,15 @@ router.post("/enterprise/purchase-orders/from-draft", async (req: AuthRequest, r
 
 router.get("/enterprise/purchase-orders", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
   const rows = await db
     .select()
     .from(supplierPurchaseOrders)
     .where(eq(supplierPurchaseOrders.organizationId, organizationId))
     .orderBy(desc(supplierPurchaseOrders.createdAt))
     .limit(100);
-  res.json({ purchaseOrders: rows });
+  const filtered = rows.filter((row) => canReadScopedRecord(req, allowedLocationIds, row.locationId));
+  res.json({ purchaseOrders: filtered });
 });
 
 router.get("/enterprise/purchase-orders/:id", async (req: AuthRequest, res: Response) => {
@@ -1310,60 +1375,263 @@ router.post("/enterprise/purchase-orders/dispatch", async (req: AuthRequest, res
 });
 
 router.post("/enterprise/pos/simulate-sale", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for POS stock posting" });
   try {
     const organizationId = getOrgId(req);
     await ensureLocationSeedForOrg(organizationId);
-    const locationId = await getDefaultLocationId(organizationId);
-    const menuItemName = String(req.body?.menuItemName || "House Dish");
+    const provider = String(req.body?.posProvider || "Lightspeed").trim();
+    const menuItemName = String(req.body?.menuItemName || "House Dish").trim();
+    const menuItemKey = normalizeKey(String(req.body?.menuItemKey || menuItemName));
+    const modifierKey = req.body?.modifierKey ? normalizeKey(String(req.body.modifierKey)) : null;
     const quantity = Math.max(1, Number(req.body?.quantity) || 1);
-    const provider = String(req.body?.posProvider || "Lightspeed");
+    const soldAt = req.body?.soldAt ? new Date(req.body.soldAt) : new Date();
+    const locationId = String(req.body?.locationId || "") || (await getDefaultLocationId(organizationId));
+    const externalTicketId = String(req.body?.externalTicketId || generateRef("POS"));
+    const externalEventId = String(req.body?.externalEventId || "").trim() || null;
+    if (!locationId || !(await canAccessLocation(req, locationId))) {
+      return res.status(403).json({ error: "No access to POS location" });
+    }
+    if (!menuItemKey) return res.status(400).json({ error: "menuItemName or menuItemKey is required" });
 
-    const [event] = await db
+    if (externalEventId) {
+      const [existing] = await db
+        .select()
+        .from(posSalesEvents)
+        .where(
+          and(eq(posSalesEvents.organizationId, organizationId), eq(posSalesEvents.externalEventId, externalEventId))
+        )
+        .limit(1);
+      if (existing) {
+        const existingLogs = await db
+          .select()
+          .from(posDepletionLogs)
+          .where(eq(posDepletionLogs.salesEventId, existing.id))
+          .orderBy(desc(posDepletionLogs.createdAt));
+        return res.json({
+          success: true,
+          idempotentReplay: true,
+          posProvider: provider,
+          ticketId: existing.externalTicketId,
+          menuItemName,
+          quantitySold: quantity,
+          depletions: existingLogs
+            .filter((log) => Number(log.quantityChange) < 0)
+            .map((log) => ({
+              ingredient: log.ingredientName,
+              amount: Math.abs(Number(log.quantityChange)),
+              unit: log.unit,
+            })),
+          exceptions: existingLogs.filter((log) => log.status !== "processed"),
+          timestamp: existing.soldAt?.toISOString?.() || new Date().toISOString(),
+          message: "Duplicate POS event ignored. No additional stock deduction posted.",
+        });
+      }
+    }
+
+    const [activeConnection] = await db
+      .select()
+      .from(posConnections)
+      .where(
+        and(
+          eq(posConnections.organizationId, organizationId),
+          eq(posConnections.locationId, locationId),
+          eq(posConnections.provider, provider),
+          eq(posConnections.status, "active")
+        )
+      )
+      .limit(1);
+
+    let [event] = await db
       .insert(posSalesEvents)
       .values({
         organizationId,
         locationId,
-        externalTicketId: generateRef("POS"),
-        soldAt: new Date(),
-        status: "processed",
-        rawEventJson: JSON.stringify({ provider, menuItemName, quantity }),
+        connectionId: activeConnection?.id || null,
+        externalTicketId,
+        externalEventId,
+        soldAt,
+        status: "processing",
+        rawEventJson: JSON.stringify({
+          provider,
+          menuItemName,
+          menuItemKey,
+          modifierKey,
+          quantity,
+        }),
       } as any)
       .returning();
 
-    const invRows = await db
+    const mappings = await db
       .select()
-      .from(inventory)
-      .where(eq(inventory.organizationId, organizationId))
-      .orderBy(desc(inventory.updatedAt));
+      .from(posDepletionMappings)
+      .where(
+        and(
+          eq(posDepletionMappings.organizationId, organizationId),
+          eq(posDepletionMappings.menuItemKey, menuItemKey),
+          eq(posDepletionMappings.isActive, true)
+        )
+      )
+      .orderBy(desc(posDepletionMappings.updatedAt));
 
-    const depletionTargets = invRows.slice(0, Math.min(4, invRows.length)).map((inv, idx) => ({
-      inv,
-      amount: (idx === 0 ? 0.3 : idx === 1 ? 0.15 : 0.08) * quantity,
-    }));
+    const mapping = pickBestPosMapping(mappings as any[], locationId, modifierKey);
 
-    const depletions: Array<{ ingredient: string; amount: number; unit: string }> = [];
-    for (const target of depletionTargets) {
-      const current = Number(target.inv.currentStock) || 0;
-      const amount = Math.max(0, target.amount);
-      const next = Math.max(0, current - amount);
-      await db
-        .update(inventory)
-        .set({ currentStock: next.toFixed(4), updatedAt: new Date() } as any)
-        .where(eq(inventory.id, target.inv.id));
-
+    if (!mapping || !mapping.recipeId) {
       await db.insert(posDepletionLogs).values({
         organizationId,
         locationId,
         salesEventId: event.id,
-        ingredientName: target.inv.name,
-        quantityChange: (-amount).toFixed(4),
-        unit: target.inv.unit,
-        status: "processed",
-        reason: `POS sale: ${menuItemName}`,
+        ingredientName: menuItemName,
+        quantityChange: "0",
+        unit: "unit",
+        status: "unmapped",
+        reason: `No active depletion mapping for key '${menuItemKey}'`,
       } as any);
-
-      depletions.push({ ingredient: target.inv.name, amount, unit: target.inv.unit });
+      await db
+        .update(posSalesEvents)
+        .set({ status: "unmapped" } as any)
+        .where(eq(posSalesEvents.id, event.id));
+      return res.status(202).json({
+        success: false,
+        posProvider: provider,
+        ticketId: event.externalTicketId,
+        menuItemName,
+        quantitySold: quantity,
+        depletions: [],
+        exceptions: [
+          {
+            status: "unmapped",
+            reason: `No active depletion mapping for key '${menuItemKey}'`,
+          },
+        ],
+        timestamp: soldAt.toISOString(),
+        message: "POS event recorded as exception and requires mapping review.",
+      });
     }
+
+    const recipeRows = await db
+      .select({
+        ingredientId: recipeIngredients.ingredientId,
+        ingredientName: ingredients.name,
+        quantity: recipeIngredients.quantity,
+        unit: recipeIngredients.unit,
+      })
+      .from(recipeIngredients)
+      .leftJoin(ingredients, eq(ingredients.id, recipeIngredients.ingredientId))
+      .where(eq(recipeIngredients.recipeId, mapping.recipeId));
+
+    if (recipeRows.length === 0) {
+      await db.insert(posDepletionLogs).values({
+        organizationId,
+        locationId,
+        salesEventId: event.id,
+        ingredientName: menuItemName,
+        quantityChange: "0",
+        unit: "unit",
+        status: "exception",
+        reason: "Mapped recipe has no ingredient lines",
+      } as any);
+      await db
+        .update(posSalesEvents)
+        .set({ status: "exception" } as any)
+        .where(eq(posSalesEvents.id, event.id));
+      return res.status(202).json({
+        success: false,
+        posProvider: provider,
+        ticketId: event.externalTicketId,
+        menuItemName,
+        quantitySold: quantity,
+        depletions: [],
+        exceptions: [{ status: "exception", reason: "Mapped recipe has no ingredient lines" }],
+        timestamp: soldAt.toISOString(),
+        message: "POS event recorded but recipe mapping is incomplete.",
+      });
+    }
+
+    const yieldRatio = Math.max(0.0001, Number(mapping.yieldRatio) || 1);
+    const depletions: Array<{ ingredient: string; amount: number; unit: string }> = [];
+    const exceptions: Array<{ ingredient: string; requested: number; posted: number; reason: string }> = [];
+    let hasExceptions = false;
+
+    await withDbTransaction(async (tx) => {
+      for (const row of recipeRows) {
+        const ingredientName = String(row.ingredientName || "Unknown ingredient");
+        const requiredQty = computeRequiredIngredientQty(Number(row.quantity) || 0, quantity, yieldRatio);
+        const unit = String(row.unit || "unit");
+        if (requiredQty <= 0) continue;
+
+        const [stock] = await tx
+          .select()
+          .from(inventory)
+          .where(
+            and(
+              eq(inventory.organizationId, organizationId),
+              sql`LOWER(${inventory.name}) = LOWER(${ingredientName})`
+            )
+          )
+          .limit(1);
+
+        if (!stock) {
+          hasExceptions = true;
+          exceptions.push({ ingredient: ingredientName, requested: requiredQty, posted: 0, reason: "inventory_item_missing" });
+          await tx.insert(posDepletionLogs).values({
+            organizationId,
+            locationId,
+            salesEventId: event.id,
+            ingredientId: row.ingredientId || null,
+            ingredientName,
+            quantityChange: "0",
+            unit,
+            status: "exception",
+            reason: "inventory_item_missing",
+          } as any);
+          continue;
+        }
+
+        const current = Number(stock.currentStock) || 0;
+        const postedQty = Math.min(current, requiredQty);
+        const next = Math.max(0, current - postedQty);
+        const status = postedQty < requiredQty ? "exception" : "processed";
+        if (status !== "processed") {
+          hasExceptions = true;
+          exceptions.push({ ingredient: ingredientName, requested: requiredQty, posted: postedQty, reason: "insufficient_stock" });
+        }
+
+        await tx
+          .update(inventory)
+          .set({ currentStock: next.toFixed(4), updatedAt: new Date() } as any)
+          .where(eq(inventory.id, stock.id));
+
+        if (postedQty > 0) {
+          await tx.insert(inventoryTransactions).values({
+            organizationId,
+            inventoryId: stock.id,
+            quantityChange: (-postedQty).toFixed(4),
+            reason: "prep_deduction",
+            referenceId: event.id,
+          } as any);
+          depletions.push({ ingredient: ingredientName, amount: postedQty, unit });
+        }
+
+        await tx.insert(posDepletionLogs).values({
+          organizationId,
+          locationId,
+          salesEventId: event.id,
+          ingredientId: row.ingredientId || null,
+          ingredientName,
+          quantityChange: (-postedQty).toFixed(4),
+          unit,
+          status,
+          reason: status === "processed" ? `POS sale: ${menuItemName}` : "insufficient_stock",
+        } as any);
+      }
+    });
+
+    await db
+      .update(posSalesEvents)
+      .set({
+        status: hasExceptions ? "exception" : "processed",
+      } as any)
+      .where(eq(posSalesEvents.id, event.id));
 
     res.json({
       success: true,
@@ -1372,10 +1640,16 @@ router.post("/enterprise/pos/simulate-sale", async (req: AuthRequest, res: Respo
       menuItemName,
       quantitySold: quantity,
       depletions,
-      timestamp: new Date().toISOString(),
-      message: `POS event processed and ${depletions.length} stock lines depleted.`,
+      exceptions,
+      timestamp: soldAt.toISOString(),
+      message: hasExceptions
+        ? `POS event processed with ${exceptions.length} exception(s).`
+        : `POS event processed and ${depletions.length} stock lines depleted.`,
     });
-  } catch (error) {
+  } catch (error: any) {
+    if (String(error?.message || "").includes("pos_sales_events_org_external_event_unique")) {
+      return res.status(409).json({ error: "Duplicate external POS event" });
+    }
     console.error("pos-simulate-sale error:", error);
     res.status(500).json({ error: "Failed to process POS simulation" });
   }
@@ -1482,9 +1756,13 @@ router.patch("/enterprise/locations/:id", async (req: AuthRequest, res: Response
 });
 
 router.post("/enterprise/locations/:id/users", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for location access changes" });
   const organizationId = getOrgId(req);
   const userId = String(req.body?.userId || "").trim();
   if (!userId) return res.status(400).json({ error: "userId is required" });
+  if (!(await canAccessLocation(req, req.params.id))) {
+    return res.status(403).json({ error: "No access to target location" });
+  }
   const [row] = await db
     .insert(locationUsers)
     .values({
@@ -1616,13 +1894,15 @@ router.post("/enterprise/transfers/:id/receive", async (req: AuthRequest, res: R
 
 router.get("/enterprise/invoices", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
   const rows = await db
     .select()
     .from(supplierInvoices)
     .where(eq(supplierInvoices.organizationId, organizationId))
     .orderBy(desc(supplierInvoices.createdAt))
     .limit(100);
-  res.json({ invoices: rows });
+  const filtered = rows.filter((row) => canReadScopedRecord(req, allowedLocationIds, row.locationId));
+  res.json({ invoices: filtered });
 });
 
 router.get("/enterprise/invoices/:id", async (req: AuthRequest, res: Response) => {
@@ -2236,13 +2516,15 @@ router.post("/enterprise/accounting/xero/credit-notes/:id/review", async (req: A
 
 router.get("/enterprise/accounting/sync-jobs", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
   const rows = await db
     .select()
     .from(accountingSyncJobs)
     .where(eq(accountingSyncJobs.organizationId, organizationId))
     .orderBy(desc(accountingSyncJobs.createdAt))
     .limit(100);
-  res.json({ jobs: rows });
+  const filtered = rows.filter((row) => canReadScopedRecord(req, allowedLocationIds, row.locationId));
+  res.json({ jobs: filtered });
 });
 
 router.post("/enterprise/accounting/sync-jobs/:id/retry", async (req: AuthRequest, res: Response) => {
@@ -2277,48 +2559,133 @@ router.get("/enterprise/pos/connections", async (req: AuthRequest, res: Response
     .from(posConnections)
     .where(eq(posConnections.organizationId, organizationId))
     .orderBy(desc(posConnections.createdAt));
-  res.json({ connections: rows });
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
+  const filtered = rows.filter((row) => canReadScopedRecord(req, allowedLocationIds, row.locationId));
+  res.json({ connections: filtered.map(sanitizePosConnection) });
 });
 
 router.post("/enterprise/pos/connections", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for POS connection changes" });
   const organizationId = getOrgId(req);
-  const locationId = req.body?.locationId || (await getDefaultLocationId(organizationId));
+  const provider = String(req.body?.provider || "lightspeed").trim();
+  const externalLocationId = req.body?.externalLocationId ? String(req.body.externalLocationId).trim() : null;
+  const locationId = String(req.body?.locationId || "") || (await getDefaultLocationId(organizationId));
+  if (!locationId || !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to location for POS connection" });
+  }
+  if (!provider) return res.status(400).json({ error: "provider is required" });
+
+  const [existing] = await db
+    .select()
+    .from(posConnections)
+    .where(
+      and(
+        eq(posConnections.organizationId, organizationId),
+        eq(posConnections.locationId, locationId),
+        eq(posConnections.provider, provider),
+        externalLocationId ? eq(posConnections.externalLocationId, externalLocationId) : sql`${posConnections.externalLocationId} IS NULL`
+      )
+    )
+    .limit(1);
+
+  if (existing) {
+    const [updated] = await db
+      .update(posConnections)
+      .set({
+        status: req.body?.status || existing.status,
+        credentialsRef: req.body?.credentialsRef || existing.credentialsRef,
+        settingsJson: req.body?.settings ? JSON.stringify(req.body.settings) : existing.settingsJson,
+        updatedAt: new Date(),
+      } as any)
+      .where(eq(posConnections.id, existing.id))
+      .returning();
+    return res.json(sanitizePosConnection(updated));
+  }
+
   const [row] = await db
     .insert(posConnections)
     .values({
       organizationId,
       locationId,
-      provider: req.body?.provider || "lightspeed",
-      externalLocationId: req.body?.externalLocationId || null,
+      provider,
+      externalLocationId,
       status: req.body?.status || "active",
       credentialsRef: req.body?.credentialsRef || null,
       settingsJson: JSON.stringify(req.body?.settings || {}),
     } as any)
     .returning();
-  res.status(201).json(row);
+  res.status(201).json(sanitizePosConnection(row));
 });
 
 router.get("/enterprise/pos/mappings", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const locationId = req.query?.locationId ? String(req.query.locationId) : null;
+  if (locationId && !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to selected location" });
+  }
+  const mappingWhere = locationId
+    ? and(eq(posDepletionMappings.organizationId, organizationId), eq(posDepletionMappings.locationId, locationId))
+    : eq(posDepletionMappings.organizationId, organizationId);
   const rows = await db
     .select()
     .from(posDepletionMappings)
-    .where(eq(posDepletionMappings.organizationId, organizationId))
+    .where(mappingWhere)
     .orderBy(desc(posDepletionMappings.createdAt));
-  res.json({ mappings: rows });
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
+  const filtered = rows.filter((row) => canReadScopedRecord(req, allowedLocationIds, row.locationId));
+  res.json({ mappings: filtered });
 });
 
 router.post("/enterprise/pos/mappings", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for POS mapping changes" });
   const organizationId = getOrgId(req);
+  const locationId = String(req.body?.locationId || "") || (await getDefaultLocationId(organizationId));
+  if (!locationId || !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to location for POS mapping" });
+  }
+  const menuItemName = String(req.body?.menuItemName || "").trim();
+  const menuItemKey = normalizeKey(String(req.body?.menuItemKey || menuItemName));
+  if (!menuItemKey || !menuItemName) {
+    return res.status(400).json({ error: "menuItemName or menuItemKey is required" });
+  }
+  const modifierKey = req.body?.modifierKey ? normalizeKey(String(req.body.modifierKey)) : null;
+  const [existing] = await db
+    .select()
+    .from(posDepletionMappings)
+    .where(
+      and(
+        eq(posDepletionMappings.organizationId, organizationId),
+        eq(posDepletionMappings.locationId, locationId),
+        eq(posDepletionMappings.menuItemKey, menuItemKey),
+        modifierKey ? eq(posDepletionMappings.modifierKey, modifierKey) : sql`${posDepletionMappings.modifierKey} IS NULL`
+      )
+    )
+    .limit(1);
+
+  if (existing) {
+    const [updated] = await db
+      .update(posDepletionMappings)
+      .set({
+        menuItemName,
+        recipeId: req.body?.recipeId || existing.recipeId,
+        yieldRatio: (Number(req.body?.yieldRatio) || Number(existing.yieldRatio) || 1).toFixed(4),
+        isActive: req.body?.isActive !== false,
+        updatedAt: new Date(),
+      } as any)
+      .where(eq(posDepletionMappings.id, existing.id))
+      .returning();
+    return res.json(updated);
+  }
+
   const [row] = await db
     .insert(posDepletionMappings)
     .values({
       organizationId,
-      locationId: req.body?.locationId || (await getDefaultLocationId(organizationId)),
-      menuItemKey: req.body?.menuItemKey || normalizeKey(req.body?.menuItemName || ""),
-      menuItemName: req.body?.menuItemName || "Menu Item",
+      locationId,
+      menuItemKey,
+      menuItemName,
       recipeId: req.body?.recipeId || null,
-      modifierKey: req.body?.modifierKey || null,
+      modifierKey,
       yieldRatio: (Number(req.body?.yieldRatio) || 1).toFixed(4),
       isActive: req.body?.isActive !== false,
     } as any)
@@ -2328,43 +2695,92 @@ router.post("/enterprise/pos/mappings", async (req: AuthRequest, res: Response) 
 
 router.get("/enterprise/pos/exceptions", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
+  const locationId = req.query?.locationId ? String(req.query.locationId) : null;
+  if (locationId && !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to selected location" });
+  }
+  const exceptionWhere = locationId
+    ? and(
+        eq(posDepletionLogs.organizationId, organizationId),
+        eq(posDepletionLogs.locationId, locationId),
+        sql`${posDepletionLogs.status} <> 'processed' OR ${posDepletionLogs.reason} ILIKE '%unmapped%'`
+      )
+    : and(
+        eq(posDepletionLogs.organizationId, organizationId),
+        sql`${posDepletionLogs.status} <> 'processed' OR ${posDepletionLogs.reason} ILIKE '%unmapped%'`
+      );
   const rows = await db
     .select()
     .from(posDepletionLogs)
-    .where(
-      and(
-        eq(posDepletionLogs.organizationId, organizationId),
-        sql`${posDepletionLogs.status} <> 'processed' OR ${posDepletionLogs.reason} ILIKE '%unmapped%'`
-      )
-    )
+    .where(exceptionWhere)
     .orderBy(desc(posDepletionLogs.createdAt))
     .limit(100);
-  res.json({ exceptions: rows });
+  const filtered = rows.filter((row) => !row.locationId || allowedLocationIds.has(row.locationId));
+  res.json({ exceptions: filtered });
 });
 
 // ---------- Item 17: Corporate portal + dispatch ----------
 
 router.get("/enterprise/portal/accounts", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
   const rows = await db
     .select()
     .from(corporatePortalAccounts)
     .where(eq(corporatePortalAccounts.organizationId, organizationId))
     .orderBy(desc(corporatePortalAccounts.createdAt));
-  res.json({ accounts: rows });
+  const filtered = rows.filter((row) => canReadScopedRecord(req, allowedLocationIds, row.defaultLocationId));
+  res.json({ accounts: filtered });
 });
 
 router.post("/enterprise/portal/accounts", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for portal account changes" });
   const organizationId = getOrgId(req);
+  const clientName = String(req.body?.clientName || "").trim();
+  const clientEmail = toSafePortalEmail(String(req.body?.clientEmail || ""));
+  if (!clientName || !clientEmail) return res.status(400).json({ error: "clientName and clientEmail are required" });
+  const defaultLocationId = String(req.body?.defaultLocationId || "") || (await getDefaultLocationId(organizationId));
+  if (!defaultLocationId || !(await canAccessLocation(req, defaultLocationId))) {
+    return res.status(403).json({ error: "No access to default location" });
+  }
+
+  const [existing] = await db
+    .select()
+    .from(corporatePortalAccounts)
+    .where(
+      and(
+        eq(corporatePortalAccounts.organizationId, organizationId),
+        eq(corporatePortalAccounts.clientEmail, clientEmail)
+      )
+    )
+    .limit(1);
+
+  if (existing) {
+    const [updated] = await db
+      .update(corporatePortalAccounts)
+      .set({
+        clientName,
+        companyName: req.body?.companyName || existing.companyName,
+        status: req.body?.status || existing.status,
+        defaultLocationId,
+        preferencesJson: req.body?.preferences ? JSON.stringify(req.body.preferences) : existing.preferencesJson,
+        updatedAt: new Date(),
+      } as any)
+      .where(eq(corporatePortalAccounts.id, existing.id))
+      .returning();
+    return res.json({ account: updated, idempotentReplay: true });
+  }
+
   const [row] = await db
     .insert(corporatePortalAccounts)
     .values({
       organizationId,
-      clientName: req.body?.clientName || "Client",
-      clientEmail: req.body?.clientEmail || "client@example.com",
+      clientName,
+      clientEmail,
       companyName: req.body?.companyName || null,
       status: req.body?.status || "active",
-      defaultLocationId: req.body?.defaultLocationId || (await getDefaultLocationId(organizationId)),
+      defaultLocationId,
       preferencesJson: JSON.stringify(req.body?.preferences || {}),
     } as any)
     .returning();
@@ -2373,31 +2789,93 @@ router.post("/enterprise/portal/accounts", async (req: AuthRequest, res: Respons
 
 router.get("/enterprise/portal/orders", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
+  const locationId = req.query?.locationId ? String(req.query.locationId) : null;
+  if (locationId && !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to selected location" });
+  }
+  const orderWhere = locationId
+    ? and(eq(corporateOrders.organizationId, organizationId), eq(corporateOrders.locationId, locationId))
+    : eq(corporateOrders.organizationId, organizationId);
   const rows = await db
     .select()
     .from(corporateOrders)
-    .where(eq(corporateOrders.organizationId, organizationId))
+    .where(orderWhere)
     .orderBy(desc(corporateOrders.createdAt))
     .limit(100);
-  res.json({ orders: rows });
+  const filtered = rows.filter((row) => canReadScopedRecord(req, allowedLocationIds, row.locationId));
+  res.json({ orders: filtered });
+});
+
+router.get("/enterprise/portal/orders/:id", async (req: AuthRequest, res: Response) => {
+  const organizationId = getOrgId(req);
+  const [order] = await db
+    .select()
+    .from(corporateOrders)
+    .where(and(eq(corporateOrders.id, req.params.id), eq(corporateOrders.organizationId, organizationId)))
+    .limit(1);
+  if (!order) return res.status(404).json({ error: "Corporate order not found" });
+  if (order.locationId && !(await canAccessLocation(req, order.locationId))) {
+    return res.status(403).json({ error: "No access to corporate order location" });
+  }
+  const lines = await db
+    .select()
+    .from(corporateOrderLines)
+    .where(eq(corporateOrderLines.orderId, order.id));
+  const manifests = await db
+    .select()
+    .from(dispatchManifests)
+    .where(and(eq(dispatchManifests.organizationId, organizationId), eq(dispatchManifests.orderId, order.id)))
+    .orderBy(desc(dispatchManifests.createdAt));
+  res.json({ order, lines, manifests });
 });
 
 router.post("/enterprise/portal/orders", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for corporate order changes" });
   const organizationId = getOrgId(req);
+  const portalAccountId = String(req.body?.portalAccountId || "").trim();
+  if (!portalAccountId) return res.status(400).json({ error: "portalAccountId is required" });
   const lines = Array.isArray(req.body?.lines) ? req.body.lines : [];
+  if (lines.length === 0) return res.status(400).json({ error: "Order requires at least one line" });
+  const [account] = await db
+    .select()
+    .from(corporatePortalAccounts)
+    .where(and(eq(corporatePortalAccounts.id, portalAccountId), eq(corporatePortalAccounts.organizationId, organizationId)))
+    .limit(1);
+  if (!account) return res.status(404).json({ error: "Portal account not found" });
+  if (account.status !== "active") return res.status(400).json({ error: "Portal account is not active" });
+
+  const targetLocationId =
+    String(req.body?.locationId || "") || account.defaultLocationId || (await getDefaultLocationId(organizationId));
+  if (!targetLocationId || !(await canAccessLocation(req, targetLocationId))) {
+    return res.status(403).json({ error: "No access to order location" });
+  }
+
+  const idempotencyKey = String(req.body?.idempotencyKey || "").trim();
+  const orderNumber = idempotencyKey
+    ? orderNumberFromIdempotencyKey(idempotencyKey)
+    : String(req.body?.orderNumber || generateRef("CORP"));
+
+  const [existing] = await db
+    .select()
+    .from(corporateOrders)
+    .where(and(eq(corporateOrders.organizationId, organizationId), eq(corporateOrders.orderNumber, orderNumber)))
+    .limit(1);
+  if (existing) return res.json({ order: existing, idempotentReplay: true });
+
   const [order] = await db
     .insert(corporateOrders)
     .values({
       organizationId,
-      portalAccountId: req.body?.portalAccountId,
-      orderNumber: req.body?.orderNumber || generateRef("CORP"),
-      locationId: req.body?.locationId || (await getDefaultLocationId(organizationId)),
+      portalAccountId: account.id,
+      orderNumber,
+      locationId: targetLocationId,
       eventDate: req.body?.eventDate ? new Date(req.body.eventDate) : null,
       cutoffAt: req.body?.cutoffAt ? new Date(req.body.cutoffAt) : null,
       status: req.body?.status || "submitted",
       notes: req.body?.notes || null,
-      requestedByName: req.body?.requestedByName || null,
-      requestedByEmail: req.body?.requestedByEmail || null,
+      requestedByName: req.body?.requestedByName || req.auth?.email || req.auth?.userId || null,
+      requestedByEmail: req.body?.requestedByEmail || req.auth?.email || null,
     } as any)
     .returning();
 
@@ -2416,7 +2894,17 @@ router.post("/enterprise/portal/orders", async (req: AuthRequest, res: Response)
 });
 
 router.post("/enterprise/portal/orders/:id/acknowledge", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for corporate order changes" });
   const organizationId = getOrgId(req);
+  const [existing] = await db
+    .select()
+    .from(corporateOrders)
+    .where(and(eq(corporateOrders.id, req.params.id), eq(corporateOrders.organizationId, organizationId)))
+    .limit(1);
+  if (!existing) return res.status(404).json({ error: "Corporate order not found" });
+  if (existing.locationId && !(await canAccessLocation(req, existing.locationId))) {
+    return res.status(403).json({ error: "No access to corporate order location" });
+  }
   const [order] = await db
     .update(corporateOrders)
     .set({ status: "acknowledged", acknowledgedAt: new Date(), updatedAt: new Date() } as any)
@@ -2428,31 +2916,106 @@ router.post("/enterprise/portal/orders/:id/acknowledge", async (req: AuthRequest
 
 router.get("/enterprise/dispatch/manifests", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
+  const locationId = req.query?.locationId ? String(req.query.locationId) : null;
+  if (locationId && !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to selected location" });
+  }
+  const manifestWhere = locationId
+    ? and(eq(dispatchManifests.organizationId, organizationId), eq(dispatchManifests.locationId, locationId))
+    : eq(dispatchManifests.organizationId, organizationId);
   const rows = await db
     .select()
     .from(dispatchManifests)
-    .where(eq(dispatchManifests.organizationId, organizationId))
+    .where(manifestWhere)
     .orderBy(desc(dispatchManifests.createdAt))
     .limit(100);
-  res.json({ manifests: rows });
+  const filtered = rows.filter((row) => canReadScopedRecord(req, allowedLocationIds, row.locationId));
+  res.json({ manifests: filtered });
 });
 
 router.post("/enterprise/dispatch/manifests", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for dispatch manifest changes" });
   const organizationId = getOrgId(req);
+  const orderId = req.body?.orderId ? String(req.body.orderId) : null;
+  const idempotencyKey = String(req.body?.idempotencyKey || "").trim();
+  const trackingRef = String(req.body?.trackingRef || "").trim() || (idempotencyKey ? trackingRefFromIdempotencyKey(idempotencyKey) : null);
+  let order: any = null;
+  if (orderId) {
+    const [found] = await db
+      .select()
+      .from(corporateOrders)
+      .where(and(eq(corporateOrders.id, orderId), eq(corporateOrders.organizationId, organizationId)))
+      .limit(1);
+    if (!found) return res.status(404).json({ error: "Corporate order not found for manifest" });
+    order = found;
+  }
+  const locationId = String(req.body?.locationId || "") || order?.locationId || (await getDefaultLocationId(organizationId));
+  if (!locationId || !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to dispatch location" });
+  }
+  if (trackingRef) {
+    const [existing] = await db
+      .select()
+      .from(dispatchManifests)
+      .where(and(eq(dispatchManifests.organizationId, organizationId), eq(dispatchManifests.trackingRef, trackingRef)))
+      .limit(1);
+    if (existing) return res.json({ manifest: existing, idempotentReplay: true });
+  }
   const [row] = await db
     .insert(dispatchManifests)
     .values({
       organizationId,
-      locationId: req.body?.locationId || (await getDefaultLocationId(organizationId)),
-      orderId: req.body?.orderId || null,
+      locationId,
+      orderId: orderId || null,
       driverRunId: req.body?.driverRunId || null,
       status: req.body?.status || "scheduled",
       scheduledAt: req.body?.scheduledAt ? new Date(req.body.scheduledAt) : null,
       notes: req.body?.notes || null,
-      trackingRef: req.body?.trackingRef || null,
+      trackingRef,
     } as any)
     .returning();
   res.status(201).json(row);
+});
+
+router.post("/enterprise/dispatch/manifests/:id/dispatch", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for dispatch manifest changes" });
+  const organizationId = getOrgId(req);
+  const [manifest] = await db
+    .select()
+    .from(dispatchManifests)
+    .where(and(eq(dispatchManifests.id, req.params.id), eq(dispatchManifests.organizationId, organizationId)))
+    .limit(1);
+  if (!manifest) return res.status(404).json({ error: "Dispatch manifest not found" });
+  if (manifest.locationId && !(await canAccessLocation(req, manifest.locationId))) {
+    return res.status(403).json({ error: "No access to manifest location" });
+  }
+  const [updated] = await db
+    .update(dispatchManifests)
+    .set({ status: "dispatched", dispatchedAt: new Date(), updatedAt: new Date() } as any)
+    .where(eq(dispatchManifests.id, manifest.id))
+    .returning();
+  res.json(updated);
+});
+
+router.post("/enterprise/dispatch/manifests/:id/deliver", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for dispatch manifest changes" });
+  const organizationId = getOrgId(req);
+  const [manifest] = await db
+    .select()
+    .from(dispatchManifests)
+    .where(and(eq(dispatchManifests.id, req.params.id), eq(dispatchManifests.organizationId, organizationId)))
+    .limit(1);
+  if (!manifest) return res.status(404).json({ error: "Dispatch manifest not found" });
+  if (manifest.locationId && !(await canAccessLocation(req, manifest.locationId))) {
+    return res.status(403).json({ error: "No access to manifest location" });
+  }
+  const [updated] = await db
+    .update(dispatchManifests)
+    .set({ status: "delivered", deliveredAt: new Date(), updatedAt: new Date() } as any)
+    .where(eq(dispatchManifests.id, manifest.id))
+    .returning();
+  res.json(updated);
 });
 
 // ---------- Item 18: Extensions + flags + metrics ----------
@@ -2468,13 +3031,39 @@ router.get("/enterprise/extensions", async (req: AuthRequest, res: Response) => 
 });
 
 router.post("/enterprise/extensions", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for extension changes" });
   const organizationId = getOrgId(req);
+  const extensionKey = normalizeExtensionKey(String(req.body?.extensionKey || `ext_${Date.now()}`));
+  const displayName = String(req.body?.displayName || "").trim();
+  if (!extensionKey || !displayName) {
+    return res.status(400).json({ error: "extensionKey and displayName are required" });
+  }
+  const [existing] = await db
+    .select()
+    .from(enterpriseExtensions)
+    .where(and(eq(enterpriseExtensions.organizationId, organizationId), eq(enterpriseExtensions.extensionKey, extensionKey)))
+    .limit(1);
+  if (existing) {
+    const [updated] = await db
+      .update(enterpriseExtensions)
+      .set({
+        displayName,
+        status: req.body?.status || existing.status,
+        configJson: req.body?.config ? JSON.stringify(req.body.config) : existing.configJson,
+        successMetric: req.body?.successMetric || existing.successMetric,
+        ownerName: req.body?.ownerName || existing.ownerName,
+        updatedAt: new Date(),
+      } as any)
+      .where(eq(enterpriseExtensions.id, existing.id))
+      .returning();
+    return res.json({ extension: updated, idempotentReplay: true });
+  }
   const [row] = await db
     .insert(enterpriseExtensions)
     .values({
       organizationId,
-      extensionKey: req.body?.extensionKey || `ext_${Date.now()}`,
-      displayName: req.body?.displayName || "Enterprise Extension",
+      extensionKey,
+      displayName,
       status: req.body?.status || "pilot",
       configJson: JSON.stringify(req.body?.config || {}),
       successMetric: req.body?.successMetric || null,
@@ -2485,6 +3074,7 @@ router.post("/enterprise/extensions", async (req: AuthRequest, res: Response) =>
 });
 
 router.patch("/enterprise/extensions/:id", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for extension changes" });
   const organizationId = getOrgId(req);
   const [row] = await db
     .update(enterpriseExtensions)
@@ -2505,40 +3095,135 @@ router.patch("/enterprise/extensions/:id", async (req: AuthRequest, res: Respons
 
 router.get("/enterprise/feature-flags", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
   const rows = await db
     .select()
     .from(enterpriseFeatureFlags)
     .where(eq(enterpriseFeatureFlags.organizationId, organizationId))
     .orderBy(desc(enterpriseFeatureFlags.createdAt));
-  res.json({ flags: rows });
+  const flags = rows.map((row) => {
+    const targetLocations = parseJsonSafe<string[]>(row.targetLocationsJson, []);
+    return {
+      ...row,
+      targetLocations: targetLocations.filter((id) => allowedLocationIds.has(id)),
+    };
+  });
+  res.json({ flags });
+});
+
+router.get("/enterprise/feature-flags/effective", async (req: AuthRequest, res: Response) => {
+  const organizationId = getOrgId(req);
+  const locationId = req.query?.locationId ? String(req.query.locationId) : null;
+  if (locationId && !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to selected location" });
+  }
+  const rows = await db
+    .select()
+    .from(enterpriseFeatureFlags)
+    .where(eq(enterpriseFeatureFlags.organizationId, organizationId))
+    .orderBy(desc(enterpriseFeatureFlags.createdAt));
+  const effectiveFlags = rows
+    .map((row) => {
+      const targetLocations = parseJsonSafe<string[]>(row.targetLocationsJson, []);
+      const effective = isFeatureFlagEffective({
+        status: row.status,
+        rolloutPct: Number(row.rolloutPct) || 0,
+        targetLocations,
+        locationId,
+        organizationId,
+        flagKey: row.flagKey,
+      });
+      return { ...row, targetLocations, effective };
+    })
+    .filter((row) => row.effective);
+  res.json({ locationId, effectiveFlags });
 });
 
 router.post("/enterprise/feature-flags", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for feature flag changes" });
   const organizationId = getOrgId(req);
+  const allowedLocationIds = new Set(await listAccessibleLocationIds(req));
+  const flagKey = normalizeExtensionKey(String(req.body?.flagKey || `flag_${Date.now()}`));
+  if (!flagKey) return res.status(400).json({ error: "flagKey is required" });
+  const requestedTargets = Array.isArray(req.body?.targetLocations) ? req.body.targetLocations : [];
+  const targetLocations = sanitizeTargetLocations(requestedTargets, allowedLocationIds);
+  const rolloutPct = clampRolloutPct(Number(req.body?.rolloutPct) || 0);
+  const [existing] = await db
+    .select()
+    .from(enterpriseFeatureFlags)
+    .where(and(eq(enterpriseFeatureFlags.organizationId, organizationId), eq(enterpriseFeatureFlags.flagKey, flagKey)))
+    .limit(1);
+  if (existing) {
+    const [updated] = await db
+      .update(enterpriseFeatureFlags)
+      .set({
+        status: req.body?.status || existing.status,
+        rolloutPct,
+        targetLocationsJson: JSON.stringify(targetLocations),
+        updatedAt: new Date(),
+      } as any)
+      .where(eq(enterpriseFeatureFlags.id, existing.id))
+      .returning();
+    return res.json({ flag: updated, idempotentReplay: true });
+  }
   const [row] = await db
     .insert(enterpriseFeatureFlags)
     .values({
       organizationId,
-      flagKey: req.body?.flagKey || `flag_${Date.now()}`,
+      flagKey,
       status: req.body?.status || "disabled",
-      rolloutPct: Math.max(0, Math.min(100, Number(req.body?.rolloutPct) || 0)),
-      targetLocationsJson: JSON.stringify(req.body?.targetLocations || []),
+      rolloutPct,
+      targetLocationsJson: JSON.stringify(targetLocations),
     } as any)
     .returning();
   res.status(201).json(row);
 });
 
 router.post("/enterprise/extensions/:id/metrics", async (req: AuthRequest, res: Response) => {
+  if (!hasWriteRole(req)) return res.status(403).json({ error: "Insufficient role for extension metrics" });
   const organizationId = getOrgId(req);
+  const [extension] = await db
+    .select()
+    .from(enterpriseExtensions)
+    .where(and(eq(enterpriseExtensions.id, req.params.id), eq(enterpriseExtensions.organizationId, organizationId)))
+    .limit(1);
+  if (!extension) return res.status(404).json({ error: "Extension not found" });
+  const metricKey = normalizeExtensionKey(String(req.body?.metricKey || ""));
+  if (!metricKey) return res.status(400).json({ error: "metricKey is required" });
+  const locationId = req.body?.locationId ? String(req.body.locationId) : null;
+  if (locationId && !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to metric location" });
+  }
+  const measuredAt = req.body?.measuredAt ? new Date(req.body.measuredAt) : new Date();
+  const idempotencyKey = String(req.body?.idempotencyKey || "").trim();
+  const [existing] = idempotencyKey
+    ? await db
+        .select()
+        .from(enterpriseExtensionMetrics)
+        .where(
+          and(
+            eq(enterpriseExtensionMetrics.organizationId, organizationId),
+            eq(enterpriseExtensionMetrics.extensionId, extension.id),
+            eq(enterpriseExtensionMetrics.metricKey, metricKey),
+            eq(enterpriseExtensionMetrics.measuredAt, measuredAt)
+          )
+        )
+        .limit(1)
+    : [];
+  if (existing) return res.json({ metric: existing, idempotentReplay: true });
   const [row] = await db
     .insert(enterpriseExtensionMetrics)
     .values({
       organizationId,
-      extensionId: req.params.id,
-      metricKey: req.body?.metricKey || "unknown_metric",
+      extensionId: extension.id,
+      metricKey,
       metricValue: (Number(req.body?.metricValue) || 0).toFixed(4),
-      measuredAt: req.body?.measuredAt ? new Date(req.body.measuredAt) : new Date(),
-      detailsJson: JSON.stringify(req.body?.details || {}),
+      measuredAt,
+      detailsJson: JSON.stringify({
+        ...(req.body?.details || {}),
+        ...(locationId ? { locationId } : {}),
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      }),
     } as any)
     .returning();
   res.status(201).json(row);
@@ -2546,18 +3231,34 @@ router.post("/enterprise/extensions/:id/metrics", async (req: AuthRequest, res: 
 
 router.get("/enterprise/extensions/:id/metrics", async (req: AuthRequest, res: Response) => {
   const organizationId = getOrgId(req);
+  const [extension] = await db
+    .select()
+    .from(enterpriseExtensions)
+    .where(and(eq(enterpriseExtensions.id, req.params.id), eq(enterpriseExtensions.organizationId, organizationId)))
+    .limit(1);
+  if (!extension) return res.status(404).json({ error: "Extension not found" });
+  const locationId = req.query?.locationId ? String(req.query.locationId) : null;
+  if (locationId && !(await canAccessLocation(req, locationId))) {
+    return res.status(403).json({ error: "No access to selected location" });
+  }
   const rows = await db
     .select()
     .from(enterpriseExtensionMetrics)
     .where(
       and(
         eq(enterpriseExtensionMetrics.organizationId, organizationId),
-        eq(enterpriseExtensionMetrics.extensionId, req.params.id)
+        eq(enterpriseExtensionMetrics.extensionId, extension.id)
       )
     )
     .orderBy(desc(enterpriseExtensionMetrics.measuredAt))
     .limit(200);
-  res.json({ metrics: rows });
+  const metrics = locationId
+    ? rows.filter((row) => {
+        const details = parseJsonSafe<Record<string, unknown>>(row.detailsJson, {});
+        return details.locationId === locationId;
+      })
+    : rows;
+  res.json({ extension, metrics });
 });
 
 export default router;

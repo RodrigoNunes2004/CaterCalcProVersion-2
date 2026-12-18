@@ -70,12 +70,14 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for detailed Vercel deployment instructions
 
 ## Environment Variables
 
-Create a `.env` file:
+Create a `.env` file (see `.env.example`):
 
 ```env
 DATABASE_URL=your_postgresql_connection_string
 NODE_ENV=development
 ```
+
+Local PGLite defaults to `./dev.db`. For isolated verification use `PGLITE_DATA_DIR` (see [docs/local-pglite-development.md](./docs/local-pglite-development.md)).
 
 ## Contributing
 

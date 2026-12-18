@@ -1,0 +1,19 @@
+{
+  "title": "AI draft recipe workflow",
+  "timeline": "01:12–01:21",
+  "narrative": "AI Studio generates a draft recipe and costing for chef review. Invoice OCR clip excluded from Video 01.",
+  "onScreenText": "Draft recipes with AI — review before production",
+  "claimNotes": "Do not claim verified invoice OCR or production-ready AI costing.",
+  "inPoint": 2,
+  "outPoint": 9,
+  "screenshots": [
+    "screenshots/ai/40-ai-recipe-generator.png",
+    "screenshots/ai/42-ai-generated-recipe-result.png"
+  ],
+  "recordings": [
+    "recordings/09-ai-recipe-generation.mp4"
+  ],
+  "alternateRecordings": [
+    "recordings/03-recipe-scaling.mp4"
+  ]
+}

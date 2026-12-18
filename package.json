@@ -16,7 +16,8 @@
   "homepage": "https://github.com/RodrigoNunes2004/caterCalcPro#readme",
   "keywords": [],
   "scripts": {
-    "dev": "cross-env NODE_ENV=development tsx watch --exclude dev.db --exclude dist server/index.ts",
+    "dev": "cross-env NODE_ENV=development tsx watch --exclude dev.db --exclude .pglite-verify-e2e --exclude dist server/index.ts",
+    "verify:yield:http": "cross-env VERIFY_ISOLATED=1 node scripts/verify-yield-batches-local.mjs",
     "build": "npm run build:client && npm run build:express",
     "build:client": "vite build",
     "build:express": "esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
@@ -92,6 +93,7 @@
     "input-otp": "^1.4.2",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.475.0",
+    "multer": "^2.5.0",
     "next-themes": "^0.4.6",
     "pdfkit": "^0.18.0",
     "react": "^19.1.1",
