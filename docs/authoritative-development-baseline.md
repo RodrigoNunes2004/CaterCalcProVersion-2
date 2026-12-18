@@ -6,9 +6,10 @@
 |-------|--------|
 | Repository path | `D:\saasProjects\cater-calc\caterCalcProVersion-2` |
 | Branch | **`main`** |
-| Baseline commit | `d3ad3d454b98348b867ec5840d2c8fa2aa6f0e64` (`d3ad3d4`) |
+| Accepted production app commit | `d3ad3d454b98348b867ec5840d2c8fa2aa6f0e64` (`d3ad3d4`) |
+| Current `main` tip (incl. closure docs) | `8d79b98d5e4b8b5267ba8a99e236ff94e9048d4e` (`8d79b98`) — documentation only; no schema or Stripe changes |
 | Production URL | https://cater-calc-pro-version-2.vercel.app |
-| Production deploy ID | `dpl_6sN9QFt5TZugcM21XPXUXZ9mT6Nm` |
+| Production deploy ID (app accept) | `dpl_6sN9QFt5TZugcM21XPXUXZ9mT6Nm` |
 | Merged release PRs | [#7](https://github.com/RodrigoNunes2004/CaterCalcProVersion-2/pull/7), [#8](https://github.com/RodrigoNunes2004/CaterCalcProVersion-2/pull/8) |
 | Isolated acceptance DB (local) | `./.pglite-acceptance` via placeholder `DATABASE_URL` + `PGLITE_DATA_DIR` |
 | Local app URL | http://localhost:3010 |
@@ -20,7 +21,7 @@ cd D:\saasProjects\cater-calc\caterCalcProVersion-2
 git fetch origin
 git checkout main
 git pull origin main
-git rev-parse HEAD   # expect d3ad3d454b98348b867ec5840d2c8fa2aa6f0e64 (or newer main)
+git rev-parse HEAD   # expect 8d79b98… (or newer main); app accept SHA remains d3ad3d4
 ```
 
 Create feature branches from this `main` tip. Do not continue feature work from `integration/catercalcpro-consolidation` unless recovering pre-release history.

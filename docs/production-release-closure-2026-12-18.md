@@ -2,7 +2,8 @@
 
 **Status:** Accepted by product owner.  
 **Authoritative repository:** `D:\saasProjects\cater-calc\caterCalcProVersion-2`  
-**Released branch tip:** `main` @ `d3ad3d454b98348b867ec5840d2c8fa2aa6f0e64`
+**Accepted production app commit:** `d3ad3d454b98348b867ec5840d2c8fa2aa6f0e64`  
+**Closure docs commit on `main`:** `8d79b98` (and any subsequent docs-only follow-ups)
 
 ## Production deployment
 
