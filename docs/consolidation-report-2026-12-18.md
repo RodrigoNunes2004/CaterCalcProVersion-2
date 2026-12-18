@@ -3,7 +3,7 @@
 **Date:** 2026-12-18  
 **Primary path for daily development:** `D:\saasProjects\cater-calc\caterCalcProVersion-2`  
 **Branch:** `integration/catercalcpro-consolidation`  
-**Final commit:** `bdbf177b30cb2209a9a3f8e1a2024655aa74a835`
+**Final commit:** `e9414b6f5122ea12f4a478851b1336e4ee57b507`
 
 ## Recovery snapshots (preserved)
 
@@ -83,6 +83,6 @@ After you are satisfied with daily use of the primary:
 ## Daily development
 
 Open: **`D:\saasProjects\cater-calc\caterCalcProVersion-2`**  
-Checkout: **`integration/catercalcpro-consolidation`** @ **`bdbf177b30cb2209a9a3f8e1a2024655aa74a835`**
+Checkout: **`integration/catercalcpro-consolidation`** @ **`e9414b6f5122ea12f4a478851b1336e4ee57b507`**
 
 No push, no merge to remote main, no production deploy performed.
