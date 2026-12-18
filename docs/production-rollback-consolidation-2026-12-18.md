@@ -14,5 +14,6 @@
 
 ## Migrations note
 - Production has **no** `drizzle.__drizzle_migrations` table (schema historically via push/ensure).
-- `yield_batches` already present; `recipe_images` absent; deferred `0005` columns **absent** (do not apply).
-- Do **not** run full `drizzle-kit migrate` from `0000` against production without baselining. Apply only missing `0006_recipe_images` SQL (idempotent `CREATE TABLE IF NOT EXISTS`) when AI images are required, or stamp journal after DBA review.
+- `yield_batches` already present; `recipe_images` **applied** (idempotent `CREATE TABLE IF NOT EXISTS` from `0006`) during consolidation release.
+- Deferred `0005` columns remain **absent** (do not apply).
+- Do **not** run full `drizzle-kit migrate` from `0000` against production without baselining.

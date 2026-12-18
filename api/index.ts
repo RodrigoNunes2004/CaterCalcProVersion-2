@@ -69,48 +69,65 @@ function getLightweightAuthRouter(): Promise<Router> {
   return lightweightAuthRouterPromise;
 }
 
+async function tryMount(
+  router: Router,
+  label: string,
+  importer: () => Promise<{ default: Router }>,
+) {
+  try {
+    const { default: routes } = await importer();
+    router.use(routes);
+  } catch (err) {
+    // Typical cause on Vercel: a transitive import outside `server/**` and `shared/**`
+    // (see vercel.json includeFiles). Missing mounts then fall through to 404 "Not found".
+    console.error(`${label} routes failed to load:`, err);
+  }
+}
+
 function getApiRouter(): Promise<Router> {
   if (!apiRouterPromise) {
     apiRouterPromise = (async () => {
       const { initStorage } = await import("../server/storage.js");
       await initStorage();
+
+      // Keep mount order aligned with server/routes/index.ts so requirePlan()
+      // routers cannot shadow later handlers (e.g. /ai/* vs /ai/supplier-pricing/*).
       const { default: healthRoutes } = await import("../server/routes/health.js");
       const { default: authRoutes } = await import("../server/routes/auth.js");
+      const { default: billingRoutes } = await import("../server/routes/billing.js");
       const { default: recipeRoutes } = await import("../server/routes/recipes.js");
       const { default: ingredientsRoutes } = await import("../server/routes/ingredients.js");
       const { default: eventsRoutes } = await import("../server/routes/events.js");
       const { default: menuRoutes } = await import("../server/routes/menus.js");
       const { default: prepListRoutes } = await import("../server/routes/prepLists.js");
       const { default: inventoryRoutes } = await import("../server/routes/inventory.js");
-      const { default: billingRoutes } = await import("../server/routes/billing.js");
       const { default: pricingEngineRoutes } = await import("../server/routes/pricingEngine.js");
 
       const router = express.Router();
       router.use(healthRoutes);
       router.use(authRoutes);
+      await tryMount(router, "devFixtures", () => import("../server/routes/devFixtures.js"));
+      await tryMount(router, "team", () => import("../server/routes/team.js"));
+      await tryMount(router, "enterprise", () => import("../server/routes/enterpriseV2.js"));
       router.use(billingRoutes);
+      await tryMount(router, "recipeImages", () => import("../server/routes/recipeImages.js"));
       router.use(recipeRoutes);
       router.use(ingredientsRoutes);
+      await tryMount(router, "eventPayments", () => import("../server/routes/eventPayments.js"));
+      await tryMount(router, "xeroExport", () => import("../server/routes/xeroExport.js"));
+      await tryMount(router, "eventRepeatAndRuns", () => import("../server/routes/eventRepeatAndRuns.js"));
+      // Yield + analytics before routers that apply broad requirePlan mounts.
+      await tryMount(router, "yieldBatches", () => import("../server/routes/yieldBatches.js"));
+      await tryMount(router, "analytics", () => import("../server/routes/analytics.js"));
+      await tryMount(router, "supplierPricing", () => import("../server/routes/supplierPricing.js"));
+      await tryMount(router, "aiSupplierPricing", () => import("../server/routes/aiSupplierPricing.js"));
+      await tryMount(router, "eventProposals", () => import("../server/routes/eventProposals.js"));
       router.use(eventsRoutes);
       router.use(menuRoutes);
       router.use(prepListRoutes);
       router.use(inventoryRoutes);
       router.use(pricingEngineRoutes);
-
-      try {
-        const { default: analyticsRoutes } = await import("../server/routes/analytics.js");
-        router.use(analyticsRoutes);
-      } catch (analyticsErr) {
-        // Typical cause on Vercel: a transitive import outside `server/**` and `shared/**`
-        // (see vercel.json includeFiles). /api/analytics/* then falls through to 404 "Not found".
-        console.error("Analytics routes failed to load:", analyticsErr);
-      }
-      try {
-        const { default: aiRoutes } = await import("../server/routes/ai.js");
-        router.use(aiRoutes);
-      } catch (aiErr) {
-        console.error("AI routes failed to load:", aiErr);
-      }
+      await tryMount(router, "ai", () => import("../server/routes/ai.js"));
 
       return router;
     })();
