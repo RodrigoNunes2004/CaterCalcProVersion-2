@@ -6,7 +6,7 @@
 |-------|--------|
 | Repository path | `D:\saasProjects\cater-calc\caterCalcProVersion-2` |
 | Branch | `integration/catercalcpro-consolidation` |
-| Baseline commit | See `git rev-parse HEAD` on this branch (acceptance bootstrap + docs landed after `4f720c1`) |
+| Baseline commit | `4bce55e` (`4bce55e6b771b0b0646243362f702064b4cc210c`) |
 | Isolated acceptance DB | `./.pglite-acceptance` via placeholder `DATABASE_URL` + `PGLITE_DATA_DIR` |
 | Local app URL | http://localhost:3010 |
 

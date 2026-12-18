@@ -3,7 +3,7 @@
 **Date:** 2026-12-18  
 **Primary path for daily development:** `D:\saasProjects\cater-calc\caterCalcProVersion-2`  
 **Branch:** `integration/catercalcpro-consolidation`  
-**Authoritative baseline:** tip of `integration/catercalcpro-consolidation` (acceptance bootstrap landed after `4f720c1`)  
+**Authoritative baseline commit:** `4bce55e` (`4bce55e6b771b0b0646243362f702064b4cc210c`)
 **Canonical doc:** [authoritative-development-baseline.md](./authoritative-development-baseline.md) · [deferred-migration-0005.md](./deferred-migration-0005.md)
 
 ## Recovery snapshots (preserved)
