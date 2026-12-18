@@ -1,0 +1,17 @@
+{
+  "savedPaths": {
+    "mp4": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-02\\recordings\\premium-corporate-gala-pricing-insight-20s.mp4",
+    "webm": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-02\\recordings\\premium-corporate-gala-pricing-insight-20s.webm",
+    "verificationFrame": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-02\\recordings\\premium-corporate-gala-pricing-insight-frame.png"
+  },
+  "steadyClipSeconds": 20,
+  "readabilityChecks": {
+    "eventName": true,
+    "guests120": true,
+    "perGuest85": true,
+    "foodCostPerGuest3796": true,
+    "grossMargin564532": true
+  },
+  "allThreeFiguresReadable": true,
+  "eventContextReadable": true
+}

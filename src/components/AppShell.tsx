@@ -16,7 +16,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Link to="/" className="group shrink-0 focus:outline-none">
               <CaterCalcLogo variant="full" size="md" />
             </Link>
-            <div className="min-w-0 shrink overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="min-w-0 shrink xl:overflow-visible overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <Navigation />
             </div>
           </div>

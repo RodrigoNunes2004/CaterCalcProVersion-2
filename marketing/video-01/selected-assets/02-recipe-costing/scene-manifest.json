@@ -1,0 +1,19 @@
+{
+  "title": "Recipe costing and scaling",
+  "timeline": "00:22–00:34",
+  "narrative": "Angus Ribeye ingredient costing and guest scaling to 120 covers.",
+  "onScreenText": "Scale recipes with live ingredient costs",
+  "claimNotes": "Do not imply dedicated allergen fields in the recipe editor. Use prep-label screenshot only as optional B-roll.",
+  "inPoint": 2,
+  "outPoint": 12,
+  "screenshots": [
+    "screenshots/recipes/10-recipe-angus-ribeye-overview.png",
+    "screenshots/recipes/11-recipe-ingredients-and-costing.png",
+    "screenshots/recipes/15-recipe-scaling-after.png"
+  ],
+  "recordings": [
+    "recordings/02-recipe-costing.mp4",
+    "recordings/03-recipe-scaling.mp4"
+  ],
+  "alternateRecordings": []
+}

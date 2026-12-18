@@ -21,6 +21,7 @@ import eventRepeatAndRunsRoutes from "./eventRepeatAndRuns.js";
 import supplierPricingRoutes from "./supplierPricing.js";
 import aiSupplierPricingRoutes from "./aiSupplierPricing.js";
 import eventProposalsRoutes from "./eventProposals.js";
+import yieldBatchesRoutes from "./yieldBatches.js";
 import devFixturesRoutes from "./devFixtures.js";
 
 export async function registerRoutes(app: Express) {
@@ -39,6 +40,10 @@ export async function registerRoutes(app: Express) {
   app.use("/api", eventPaymentsRoutes);
   app.use("/api", xeroExportRoutes);
   app.use("/api", eventRepeatAndRunsRoutes);
+  // Yield history + analytics must register before routers that apply requirePlan()
+  // via router.use() on the whole /api mount; otherwise unmatched paths are gated
+  // (e.g. AI plan) before reaching these handlers.
+  app.use("/api", yieldBatchesRoutes);
   app.use("/api", analyticsRoutes);
   app.use("/api", supplierPricingRoutes);
   app.use("/api", aiSupplierPricingRoutes);

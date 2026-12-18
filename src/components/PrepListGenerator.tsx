@@ -192,9 +192,12 @@ export default function PrepListGenerator({ onSave }: PrepListGeneratorProps) {
         );
         const optionMap = new Map<string, OverrideIngredientOption>();
         for (const menu of details) {
-          if (!menu?.recipes?.length) continue;
-          for (const menuRecipe of menu.recipes) {
-            const recipeName = menuRecipe?.recipe?.name || "Recipe";
+          const linkRows = menu?.menuRecipes?.length
+            ? menu.menuRecipes
+            : menu?.recipes;
+          if (!linkRows?.length) continue;
+          for (const menuRecipe of linkRows) {
+            const recipeName = menuRecipe?.recipe?.name || menuRecipe?.name || "Recipe";
             const ingredients = menuRecipe?.recipe?.ingredients || [];
             for (const recipeIngredient of ingredients) {
               const ingredient = recipeIngredient?.ingredient;

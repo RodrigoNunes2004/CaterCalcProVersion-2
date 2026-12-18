@@ -1,0 +1,31 @@
+{
+  "clips": [
+    {
+      "mp4": "01-dashboard-tour-v2.mp4",
+      "route": "/analytics",
+      "narrationScene": "Dashboard — business KPIs and operations overview",
+      "targetEditDurationSeconds": 10
+    },
+    {
+      "mp4": "04-menu-profitability-v2.mp4",
+      "route": "/menus — Premium Corporate Gala Menu (View)",
+      "narrationScene": "Menu profitability",
+      "targetEditDurationSeconds": 11
+    },
+    {
+      "mp4": "08-purchasing-and-inventory-v2.mp4",
+      "routes": ["/inventory", "/enterprise purchase orders"],
+      "narrationScene": "Inventory and purchasing",
+      "targetEditDurationSeconds": 12,
+      "note": "Combine with existing v1 preparation planning footage in editorial"
+    }
+  ],
+  "preservedV1Recordings": [
+    "02-recipe-costing",
+    "03-recipe-scaling",
+    "05-event-management",
+    "06-event-quotation",
+    "07-preparation-planning",
+    "09-ai-recipe-generation"
+  ]
+}

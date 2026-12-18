@@ -43,7 +43,15 @@ import {
   Filter,
   Eye,
   Copy,
+  TrendingUp,
 } from "lucide-react";
+import {
+  formatMinutesTotal,
+  formatMoneyNz,
+  formatPercent,
+  formatServings,
+  parseFiniteNumber,
+} from "@/lib/numericDisplay";
 
 interface Menu {
   id: string;
@@ -69,7 +77,21 @@ interface Recipe {
   prepTime: number;
   cookTime: number;
   totalCost: number;
-  costPerServing: number;
+  costPerServing: number | null;
+}
+
+interface MenuPricingInsight {
+  referenceEventName: string;
+  guestCount: number;
+  scaledEventFoodCost: number;
+  scaledCostPerGuest: number;
+  revenueExGst: number;
+  revenuePerGuestExGst: number;
+  revenueBasis: "issued_quote" | "food_cost_budget_target";
+  foodCostPercent: number;
+  grossMarginPercent: number;
+  grossMarginExGst: number;
+  note: string;
 }
 
 interface MenuFormData {
@@ -105,6 +127,8 @@ export default function MenuManager({
   const [selectedMenu, setSelectedMenu] = useState<Menu | null>(null);
   const [viewingMenu, setViewingMenu] = useState<Menu | null>(null);
   const [viewingMenuRecipes, setViewingMenuRecipes] = useState<Recipe[]>([]);
+  const [viewingMenuInsight, setViewingMenuInsight] =
+    useState<MenuPricingInsight | null>(null);
   const [selectedRecipes, setSelectedRecipes] = useState<string[]>([]);
   const [recipeSearchTerm, setRecipeSearchTerm] = useState("");
   const [formData, setFormData] = useState<MenuFormData>({
@@ -288,13 +312,20 @@ export default function MenuManager({
   const handleView = async (menu: Menu) => {
     setViewingMenu(menu);
     setViewingMenuRecipes([]);
+    setViewingMenuInsight(null);
 
-    // Load recipes for this menu
     try {
       const response = await fetch(`/api/menus/${menu.id}`);
       if (response.ok) {
-        const menuWithRecipes = await response.json();
-        setViewingMenuRecipes(menuWithRecipes.recipes || []);
+        const enriched = await response.json();
+        setViewingMenu({
+          ...menu,
+          totalCost: parseFiniteNumber(enriched.totalCost, 0) ?? 0,
+          avgPrepTime: parseFiniteNumber(enriched.avgPrepTime, 0) ?? 0,
+          totalRecipes: enriched.totalRecipes ?? menu.totalRecipes,
+        });
+        setViewingMenuRecipes(enriched.recipes || []);
+        setViewingMenuInsight(enriched.pricingInsight || null);
       }
     } catch (error) {
       console.error("Error loading menu recipes:", error);
@@ -595,12 +626,7 @@ export default function MenuManager({
                     <div className="flex items-center space-x-1 col-span-2">
                       <DollarSign className="h-4 w-4" />
                       <span>
-                        Total cost: $
-                        {typeof menu.totalCost === "number"
-                          ? menu.totalCost.toFixed(2)
-                          : typeof menu.totalCost === "string"
-                          ? parseFloat(menu.totalCost).toFixed(2)
-                          : "0.00"}
+                        Total cost: {formatMoneyNz(menu.totalCost)}
                       </span>
                     </div>
                   </div>
@@ -680,12 +706,7 @@ export default function MenuManager({
                       <div className="flex items-center space-x-1">
                         <DollarSign className="h-4 w-4" />
                         <span>
-                          Total cost: $
-                          {typeof menu.totalCost === "number"
-                            ? menu.totalCost.toFixed(2)
-                            : typeof menu.totalCost === "string"
-                            ? parseFloat(menu.totalCost).toFixed(2)
-                            : "0.00"}
+                          Total cost: {formatMoneyNz(menu.totalCost)}
                         </span>
                       </div>
                     </div>
@@ -994,17 +1015,72 @@ export default function MenuManager({
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">
-                      $
-                      {typeof viewingMenu.totalCost === "number"
-                        ? viewingMenu.totalCost.toFixed(2)
-                        : typeof viewingMenu.totalCost === "string"
-                        ? parseFloat(viewingMenu.totalCost).toFixed(2)
-                        : "0.00"}
+                      {formatMoneyNz(viewingMenu.totalCost)}
                     </div>
-                    <p className="text-xs text-muted-foreground">Base cost</p>
+                    <p className="text-xs text-muted-foreground">
+                      Menu batch cost (sum of recipe default yields — not event scale)
+                    </p>
                   </CardContent>
                 </Card>
               </div>
+
+              {viewingMenuInsight && (
+                <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium flex items-center">
+                      <TrendingUp className="h-4 w-4 mr-2 text-emerald-700" />
+                      Pricing insight ({viewingMenuInsight.referenceEventName})
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      {viewingMenuInsight.guestCount} guests · scaled food{" "}
+                      {formatMoneyNz(viewingMenuInsight.scaledEventFoodCost)} (
+                      {formatMoneyNz(viewingMenuInsight.scaledCostPerGuest)}/guest) · revenue ex
+                      GST{" "}
+                      {viewingMenuInsight.revenueBasis === "issued_quote"
+                        ? "from issued quote"
+                        : "from budget target"}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                    <div>
+                      <p className="text-muted-foreground">Quoted revenue (ex GST)</p>
+                      <p className="text-lg font-semibold">
+                        {formatMoneyNz(viewingMenuInsight.revenueExGst)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatMoneyNz(viewingMenuInsight.revenuePerGuestExGst)} / guest
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Scaled event food cost</p>
+                      <p className="text-lg font-semibold">
+                        {formatMoneyNz(viewingMenuInsight.scaledEventFoodCost)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Food cost %</p>
+                      <p className="text-lg font-semibold">
+                        {formatPercent(viewingMenuInsight.foodCostPercent)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Gross margin %</p>
+                      <p className="text-lg font-semibold">
+                        {formatPercent(viewingMenuInsight.grossMarginPercent)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Gross margin (ex GST)</p>
+                      <p className="text-lg font-semibold">
+                        {formatMoneyNz(viewingMenuInsight.grossMarginExGst)}
+                      </p>
+                    </div>
+                    <p className="text-xs text-muted-foreground sm:col-span-3">
+                      {viewingMenuInsight.note}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Menu Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1109,25 +1185,25 @@ export default function MenuManager({
                             <div className="flex items-center space-x-4 text-sm text-gray-500 mt-2">
                               <span className="flex items-center space-x-1">
                                 <Users className="h-3 w-3" />
-                                <span>{recipe.servings} servings</span>
+                                <span>
+                                  {formatServings(recipe.servings)} servings
+                                </span>
                               </span>
                               <span className="flex items-center space-x-1">
                                 <Clock className="h-3 w-3" />
                                 <span>
-                                  {recipe.prepTime + recipe.cookTime}m
+                                  {formatMinutesTotal(
+                                    recipe.prepTime,
+                                    recipe.cookTime
+                                  )}
                                 </span>
                               </span>
                               <span className="flex items-center space-x-1">
                                 <DollarSign className="h-3 w-3" />
                                 <span>
-                                  $
-                                  {typeof recipe.costPerServing === "number"
-                                    ? recipe.costPerServing.toFixed(2)
-                                    : typeof recipe.costPerServing === "string"
-                                    ? parseFloat(recipe.costPerServing).toFixed(
-                                        2
-                                      )
-                                    : "0.00"}
+                                  {formatMoneyNz(recipe.costPerServing, {
+                                    missing: "—",
+                                  })}
                                   /serving
                                 </span>
                               </span>

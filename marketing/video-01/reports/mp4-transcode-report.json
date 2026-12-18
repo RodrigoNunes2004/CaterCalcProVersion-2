@@ -1,0 +1,119 @@
+{
+  "generatedAt": "2026-12-03T05:35:40.875Z",
+  "ffmpeg": "C:\\Users\\Rodrigo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe",
+  "ffprobe": "C:\\Users\\Rodrigo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe",
+  "successful": 11,
+  "failed": 0,
+  "results": [
+    {
+      "webm": "01-dashboard-tour.webm",
+      "mp4": "01-dashboard-tour.mp4",
+      "status": "success",
+      "durationSeconds": 13.36,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "02-recipe-costing.webm",
+      "mp4": "02-recipe-costing.mp4",
+      "status": "success",
+      "durationSeconds": 14.88,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "03-recipe-scaling.webm",
+      "mp4": "03-recipe-scaling.mp4",
+      "status": "success",
+      "durationSeconds": 13.2,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "04-menu-profitability.webm",
+      "mp4": "04-menu-profitability.mp4",
+      "status": "success",
+      "durationSeconds": 12.36,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "05-event-management.webm",
+      "mp4": "05-event-management.mp4",
+      "status": "success",
+      "durationSeconds": 11.4,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "06-event-quotation.webm",
+      "mp4": "06-event-quotation.mp4",
+      "status": "success",
+      "durationSeconds": 12.44,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "07-preparation-planning.webm",
+      "mp4": "07-preparation-planning.mp4",
+      "status": "success",
+      "durationSeconds": 13.44,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "08-purchasing-and-inventory.webm",
+      "mp4": "08-purchasing-and-inventory.mp4",
+      "status": "success",
+      "durationSeconds": 11.44,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "09-ai-recipe-generation.webm",
+      "mp4": "09-ai-recipe-generation.mp4",
+      "status": "success",
+      "durationSeconds": 13.32,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "10-ai-invoice-processing.webm",
+      "mp4": "10-ai-invoice-processing.mp4",
+      "status": "success",
+      "durationSeconds": 13.96,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    },
+    {
+      "webm": "11-business-analytics.webm",
+      "mp4": "11-business-analytics.mp4",
+      "status": "success",
+      "durationSeconds": 11.64,
+      "resolution": "1920x1080",
+      "frameRate": 25,
+      "codec": "h264",
+      "pixFmt": "yuv420p"
+    }
+  ]
+}

@@ -42,45 +42,55 @@ import {
   type MenuWithRecipes,
 } from "../shared/schema.js";
 
-export function isRealDatabaseUrl(url?: string): boolean {
-  if (!url || typeof url !== "string") return false;
-  const trimmed = url.trim();
-  if (!trimmed) return false;
-  if (
-    trimmed.includes("user:password@host") ||
-    trimmed.includes("@host:5432") ||
-    trimmed.includes("host:5432") ||
-    trimmed.startsWith("postgresql://user:password")
-  ) {
-    return false;
-  }
-  return true;
-}
+export { isRealDatabaseUrl } from "./lib/databaseUrl.js";
+import { isRealDatabaseUrl } from "./lib/databaseUrl.js";
 
 // PGLite is used for local storage when DATABASE_URL is not provided or is a placeholder.
+// PGLITE_DATA_DIR isolates verification DBs from the default ./dev.db (do not open the same
+// directory from a second process while the server is running).
 let pgliteClient: import("@electric-sql/pglite").PGlite | null = null;
 let db: ReturnType<typeof drizzle>;
 
+function resolvePgliteDataDir(): string {
+  const fromEnv = String(process.env.PGLITE_DATA_DIR || "").trim();
+  return fromEnv || "./dev.db";
+}
+
+const usingRealDatabaseUrl = isRealDatabaseUrl(process.env.DATABASE_URL);
+
 try {
-  if (isRealDatabaseUrl(process.env.DATABASE_URL)) {
+  if (usingRealDatabaseUrl) {
     const sql = neon(process.env.DATABASE_URL!);
     db = drizzle(sql, { schema });
   } else {
     const { PGlite } = await import("@electric-sql/pglite");
     const { drizzle: drizzlePGLite } = await import("drizzle-orm/pglite");
-    pgliteClient = new PGlite("./dev.db");
+    const dataDir = resolvePgliteDataDir();
+    console.log(`[Database] Using PGLite at ${dataDir}`);
+    pgliteClient = new PGlite(dataDir);
     db = drizzlePGLite(pgliteClient, { schema }) as unknown as ReturnType<typeof drizzle>;
   }
 } catch (err) {
   console.warn("[Database] Primary initialization encountered an issue:", err);
-  try {
-    const { PGlite } = await import("@electric-sql/pglite");
-    const { drizzle: drizzlePGLite } = await import("drizzle-orm/pglite");
-    pgliteClient = new PGlite("./dev.db");
-    db = drizzlePGLite(pgliteClient, { schema }) as unknown as ReturnType<typeof drizzle>;
-  } catch (fallbackErr) {
-    console.warn("[Database] Fallback PGlite failed:", fallbackErr);
+  // Never fall back to PGLite when a real Postgres/Neon URL was configured — that would
+  // silently redirect production-like traffic to a local file DB.
+  if (usingRealDatabaseUrl) {
+    console.error(
+      "[Database] Real DATABASE_URL failed; refusing PGLite fallback. Fix the connection or unset DATABASE_URL for local PGLite."
+    );
     db = {} as any;
+  } else {
+    try {
+      const { PGlite } = await import("@electric-sql/pglite");
+      const { drizzle: drizzlePGLite } = await import("drizzle-orm/pglite");
+      const dataDir = resolvePgliteDataDir();
+      console.log(`[Database] Fallback PGLite at ${dataDir}`);
+      pgliteClient = new PGlite(dataDir);
+      db = drizzlePGLite(pgliteClient, { schema }) as unknown as ReturnType<typeof drizzle>;
+    } catch (fallbackErr) {
+      console.warn("[Database] Fallback PGlite failed:", fallbackErr);
+      db = {} as any;
+    }
   }
 }
 
@@ -319,7 +329,12 @@ async function ensureMenusTable() {
         EXCEPTION WHEN duplicate_object THEN NULL;
         END $$;
         DO $$ BEGIN
-          ALTER TABLE "menu_recipes" ADD CONSTRAINT "menu_recipes_recipe_id_recipes_id_fk" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipes"("id") ON DELETE cascade ON UPDATE no action;
+          IF EXISTS (
+            SELECT 1 FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name = 'recipes'
+          ) THEN
+            ALTER TABLE "menu_recipes" ADD CONSTRAINT "menu_recipes_recipe_id_recipes_id_fk" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipes"("id") ON DELETE cascade ON UPDATE no action;
+          END IF;
         EXCEPTION WHEN duplicate_object THEN NULL;
         END $$;
       `;
@@ -1518,6 +1533,33 @@ async function ensureOperationalExtensionTables() {
       "created_at" timestamp DEFAULT now() NOT NULL
     );
   `);
+
+  // yield_batches is created by ensureYieldBatchesTable (called earlier in initStorage).
+}
+
+async function ensureYieldBatchesTable() {
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "yield_batches" (
+      "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+      "organization_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE cascade,
+      "ingredient_name" text NOT NULL,
+      "preparation_label" text,
+      "batch_date" timestamp DEFAULT now() NOT NULL,
+      "yield_source" varchar(20) NOT NULL,
+      "purchased_weight_g" numeric(14, 4) NOT NULL,
+      "usable_weight_g" numeric(14, 4) NOT NULL,
+      "yield_percent" numeric(8, 4) NOT NULL,
+      "loss_percent" numeric(8, 4) NOT NULL,
+      "purchase_cost" numeric(12, 4) NOT NULL,
+      "currency" varchar(8) NOT NULL DEFAULT 'NZD',
+      "cost_per_usable_kg" numeric(12, 6),
+      "portion_size_grams" numeric(10, 2),
+      "portion_cost" numeric(12, 6),
+      "input_json" text NOT NULL DEFAULT '{}',
+      "created_at" timestamp DEFAULT now() NOT NULL,
+      "updated_at" timestamp DEFAULT now() NOT NULL
+    );
+  `);
 }
 
 // Run schema sync then sample data
@@ -1525,10 +1567,19 @@ export async function initStorage(): Promise<void> {
   await ensureAuthTables();
   await ensureMenusTable();
   await ensureInventoryTable();
+  await ensureYieldBatchesTable();
   await ensurePrepWorkflowTables();
   await ensureOrganizationBillingColumns();
-  await ensureAdvancedFeatureTables();
-  await ensureOperationalExtensionTables();
+  try {
+    await ensureAdvancedFeatureTables();
+  } catch (err) {
+    console.warn("Advanced feature tables skipped (missing parent relations):", err);
+  }
+  try {
+    await ensureOperationalExtensionTables();
+  } catch (err) {
+    console.warn("Operational extension tables skipped:", err);
+  }
   await ensureOrganizationIdColumns();
   await safeInitializeSampleData();
 }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Building2,
@@ -66,6 +66,12 @@ export default function EnterprisePage() {
   // POS State
   const [posItem, setPosItem] = useState("Prime Angus Ribeye Steak (300g)");
   const [posQty, setPosQty] = useState(4);
+  const [posProvider, setPosProvider] = useState("lightspeed");
+  const [posLocationId, setPosLocationId] = useState("");
+  const [posExternalEventId, setPosExternalEventId] = useState("");
+  const [mappingMenuItemName, setMappingMenuItemName] = useState("");
+  const [mappingMenuItemKey, setMappingMenuItemKey] = useState("");
+  const [mappingRecipeId, setMappingRecipeId] = useState("");
   const [posLog, setPosLog] = useState<any[]>([]);
 
   // Accounting State
@@ -78,6 +84,19 @@ export default function EnterprisePage() {
   const [xeroSyncEventId, setXeroSyncEventId] = useState("");
   const [creditNoteReason, setCreditNoteReason] = useState("");
   const [creditNoteAmount, setCreditNoteAmount] = useState("0");
+  const [portalClientName, setPortalClientName] = useState("");
+  const [portalClientEmail, setPortalClientEmail] = useState("");
+  const [portalAccountId, setPortalAccountId] = useState("");
+  const [portalOrderItemName, setPortalOrderItemName] = useState("");
+  const [portalOrderQty, setPortalOrderQty] = useState("1");
+  const [portalOrderId, setPortalOrderId] = useState("");
+  const [extensionKey, setExtensionKey] = useState("");
+  const [extensionName, setExtensionName] = useState("");
+  const [flagKey, setFlagKey] = useState("");
+  const [flagRolloutPct, setFlagRolloutPct] = useState("25");
+  const [metricExtensionId, setMetricExtensionId] = useState("");
+  const [metricKey, setMetricKey] = useState("");
+  const [metricValue, setMetricValue] = useState("0");
 
   // 1. Scan Invoice Mutation
   const scanMutation = useMutation({
@@ -218,6 +237,152 @@ export default function EnterprisePage() {
       const res = await fetch("/api/enterprise/purchase-orders", { credentials: "include", headers });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load purchase orders");
+      return data;
+    },
+  });
+
+  const { data: enterpriseLocations } = useQuery({
+    queryKey: ["enterprise-locations"],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/locations", { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load locations");
+      return data;
+    },
+  });
+
+  const { data: posConnectionsData, refetch: refetchPosConnections } = useQuery({
+    queryKey: ["enterprise-pos-connections"],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/pos/connections", { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load POS connections");
+      return data;
+    },
+  });
+
+  const { data: posMappingsData, refetch: refetchPosMappings } = useQuery({
+    queryKey: ["enterprise-pos-mappings"],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/pos/mappings", { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load POS mappings");
+      return data;
+    },
+  });
+
+  const { data: posExceptionsData, refetch: refetchPosExceptions } = useQuery({
+    queryKey: ["enterprise-pos-exceptions"],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/pos/exceptions", { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load POS exceptions");
+      return data;
+    },
+  });
+
+  const { data: portalAccountsData, refetch: refetchPortalAccounts } = useQuery({
+    queryKey: ["enterprise-portal-accounts"],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/portal/accounts", { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load portal accounts");
+      return data;
+    },
+  });
+
+  const { data: portalOrdersData, refetch: refetchPortalOrders } = useQuery({
+    queryKey: ["enterprise-portal-orders"],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/portal/orders", { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load portal orders");
+      return data;
+    },
+  });
+
+  const { data: dispatchManifestsData, refetch: refetchDispatchManifests } = useQuery({
+    queryKey: ["enterprise-dispatch-manifests"],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/dispatch/manifests", { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load dispatch manifests");
+      return data;
+    },
+  });
+
+  const { data: enterpriseExtensionsData, refetch: refetchEnterpriseExtensions } = useQuery({
+    queryKey: ["enterprise-extensions"],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/extensions", { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load extensions");
+      return data;
+    },
+  });
+
+  const { data: enterpriseFlagsData, refetch: refetchEnterpriseFlags } = useQuery({
+    queryKey: ["enterprise-feature-flags"],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/feature-flags", { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load feature flags");
+      return data;
+    },
+  });
+
+  const { data: enterpriseEffectiveFlagsData, refetch: refetchEffectiveFlags } = useQuery({
+    queryKey: ["enterprise-feature-flags-effective", posLocationId],
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const query = posLocationId ? `?locationId=${encodeURIComponent(posLocationId)}` : "";
+      const res = await fetch(`/api/enterprise/feature-flags/effective${query}`, { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to evaluate effective flags");
+      return data;
+    },
+  });
+
+  const { data: extensionMetricsData, refetch: refetchExtensionMetrics } = useQuery({
+    queryKey: ["enterprise-extension-metrics", metricExtensionId, posLocationId],
+    enabled: Boolean(metricExtensionId),
+    queryFn: async () => {
+      const headers: HeadersInit = {};
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const query = posLocationId ? `?locationId=${encodeURIComponent(posLocationId)}` : "";
+      const res = await fetch(`/api/enterprise/extensions/${metricExtensionId}/metrics${query}`, { credentials: "include", headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load extension metrics");
       return data;
     },
   });
@@ -396,6 +561,66 @@ export default function EnterprisePage() {
     onError: (err: any) => toast.error(err.message || "Price approval failed"),
   });
 
+  const upsertPosConnectionMutation = useMutation({
+    mutationFn: async () => {
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const body = {
+        provider: posProvider,
+        locationId: posLocationId || undefined,
+        status: "active",
+        settings: { source: "enterprise_ui" },
+      };
+      const res = await fetch("/api/enterprise/pos/connections", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save POS connection");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("POS connection saved");
+      await refetchPosConnections();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to save POS connection"),
+  });
+
+  const upsertPosMappingMutation = useMutation({
+    mutationFn: async () => {
+      if (!mappingMenuItemName || !mappingMenuItemKey || !mappingRecipeId) {
+        throw new Error("Menu item name, key, and recipe ID are required");
+      }
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/pos/mappings", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          locationId: posLocationId || undefined,
+          menuItemName: mappingMenuItemName,
+          menuItemKey: mappingMenuItemKey,
+          recipeId: mappingRecipeId,
+          yieldRatio: 1,
+          isActive: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save POS mapping");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("POS depletion mapping saved");
+      await refetchPosMappings();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to save POS mapping"),
+  });
+
   // 5. Simulate POS Sale Mutation
   const posSaleMutation = useMutation({
     mutationFn: async () => {
@@ -408,7 +633,9 @@ export default function EnterprisePage() {
         credentials: "include",
         headers,
         body: JSON.stringify({
-          posProvider: "Lightspeed Restaurant Live",
+          posProvider: posProvider || "lightspeed",
+          locationId: posLocationId || undefined,
+          externalEventId: posExternalEventId || undefined,
           menuItemName: posItem,
           quantity: posQty,
         }),
@@ -417,10 +644,15 @@ export default function EnterprisePage() {
       if (!res.ok) throw new Error(data.error || "Failed POS sale simulation");
       return data;
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       setPosLog((prev) => [data, ...prev]);
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
-      toast.success(`POS Ticket ${data.ticketId}: Ingredients depleted from stock!`);
+      await refetchPosExceptions();
+      toast.success(
+        data.idempotentReplay
+          ? `POS event replay ignored for ticket ${data.ticketId}`
+          : `POS Ticket ${data.ticketId}: stock sync processed`
+      );
     },
   });
 
@@ -708,38 +940,312 @@ export default function EnterprisePage() {
     onError: (err: any) => toast.error(err.message || "Failed to review credit note"),
   });
 
+  const createPortalAccountMutation = useMutation({
+    mutationFn: async () => {
+      if (!portalClientName || !portalClientEmail) throw new Error("Client name and email are required");
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/portal/accounts", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          clientName: portalClientName,
+          clientEmail: portalClientEmail,
+          defaultLocationId: posLocationId || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to create portal account");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Portal account saved");
+      await refetchPortalAccounts();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to save portal account"),
+  });
+
+  const createPortalOrderMutation = useMutation({
+    mutationFn: async () => {
+      if (!portalAccountId || !portalOrderItemName) throw new Error("Portal account and line item are required");
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/portal/orders", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          portalAccountId,
+          locationId: posLocationId || undefined,
+          idempotencyKey: `portal-ui-${portalAccountId}-${portalOrderItemName}-${portalOrderQty}`,
+          lines: [
+            {
+              itemName: portalOrderItemName,
+              quantity: Number(portalOrderQty || 1),
+              unit: "unit",
+            },
+          ],
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to create portal order");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Corporate portal order saved");
+      await refetchPortalOrders();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to create portal order"),
+  });
+
+  const acknowledgePortalOrderMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch(`/api/enterprise/portal/orders/${orderId}/acknowledge`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to acknowledge order");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Order acknowledged");
+      await refetchPortalOrders();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to acknowledge order"),
+  });
+
+  const createManifestMutation = useMutation({
+    mutationFn: async () => {
+      if (!portalOrderId) throw new Error("Select order id to dispatch");
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/dispatch/manifests", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          orderId: portalOrderId,
+          locationId: posLocationId || undefined,
+          idempotencyKey: `manifest-ui-${portalOrderId}`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to create manifest");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Dispatch manifest saved");
+      await refetchDispatchManifests();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to create dispatch manifest"),
+  });
+
+  const dispatchManifestMutation = useMutation({
+    mutationFn: async (manifestId: string) => {
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch(`/api/enterprise/dispatch/manifests/${manifestId}/dispatch`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to mark manifest dispatched");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Manifest dispatched");
+      await refetchDispatchManifests();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to dispatch manifest"),
+  });
+
+  const deliverManifestMutation = useMutation({
+    mutationFn: async (manifestId: string) => {
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch(`/api/enterprise/dispatch/manifests/${manifestId}/deliver`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to mark manifest delivered");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Manifest delivered");
+      await refetchDispatchManifests();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to deliver manifest"),
+  });
+
+  const saveExtensionMutation = useMutation({
+    mutationFn: async () => {
+      if (!extensionKey || !extensionName) throw new Error("Extension key and name are required");
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/enterprise/extensions", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          extensionKey,
+          displayName: extensionName,
+          status: "pilot",
+          config: { demandDriven: true },
+          successMetric: "adoption_rate",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save extension");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Extension saved");
+      await refetchEnterpriseExtensions();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to save extension"),
+  });
+
+  const saveFeatureFlagMutation = useMutation({
+    mutationFn: async () => {
+      if (!flagKey) throw new Error("Flag key is required");
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const targets = posLocationId ? [posLocationId] : [];
+      const res = await fetch("/api/enterprise/feature-flags", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          flagKey,
+          status: "enabled",
+          rolloutPct: Number(flagRolloutPct || 0),
+          targetLocations: targets,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save feature flag");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Feature flag saved");
+      await refetchEnterpriseFlags();
+      await refetchEffectiveFlags();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to save feature flag"),
+  });
+
+  const postExtensionMetricMutation = useMutation({
+    mutationFn: async () => {
+      if (!metricExtensionId || !metricKey) throw new Error("Metric extension and key are required");
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      const token = getAuthToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch(`/api/enterprise/extensions/${metricExtensionId}/metrics`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          metricKey,
+          metricValue: Number(metricValue || 0),
+          locationId: posLocationId || undefined,
+          idempotencyKey: `metric-ui-${metricExtensionId}-${metricKey}-${metricValue}`,
+          details: { source: "enterprise_ui" },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to post extension metric");
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Extension metric posted");
+      await refetchExtensionMetrics();
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to post metric"),
+  });
+
+  useEffect(() => {
+    const firstLocationId = enterpriseLocations?.locations?.[0]?.id;
+    if (firstLocationId && !posLocationId) setPosLocationId(firstLocationId);
+  }, [enterpriseLocations, posLocationId]);
+
+  useEffect(() => {
+    const firstAccountId = portalAccountsData?.accounts?.[0]?.id;
+    if (firstAccountId && !portalAccountId) setPortalAccountId(firstAccountId);
+  }, [portalAccountsData, portalAccountId]);
+
+  useEffect(() => {
+    const firstOrderId = portalOrdersData?.orders?.[0]?.id;
+    if (firstOrderId && !portalOrderId) setPortalOrderId(firstOrderId);
+  }, [portalOrdersData, portalOrderId]);
+
+  useEffect(() => {
+    const firstExtensionId = enterpriseExtensionsData?.extensions?.[0]?.id;
+    if (firstExtensionId && !metricExtensionId) setMetricExtensionId(firstExtensionId);
+  }, [enterpriseExtensionsData, metricExtensionId]);
+
   return (
     <div className="bg-background">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Hero Header */}
-        <div className="bg-gradient-to-r from-orange-950/40 via-stone-900/60 to-background border border-orange-600/30 rounded-2xl p-6 sm:p-8 shadow-xl">
+        {/* Hero Header — warm brand gradient (WCAG AA); do not reuse muted-on-dark-stone pattern */}
+        <div
+          data-testid="enterprise-hub-banner"
+          className="rounded-2xl border p-6 sm:p-8 shadow-sm bg-gradient-to-r from-[#FFF4EC] to-white border-[#F1CDBB] dark:from-[#30231D] dark:to-[#18181B] dark:border-[#65402E]"
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-600/20 text-orange-400 border border-orange-500/30 uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5" />
+            <div className="space-y-2 min-w-0">
+              <div
+                data-testid="enterprise-hub-badge"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#FCE3D4] text-[#9A3412] border border-[#F1CDBB] dark:bg-[#492C20] dark:text-[#FDBA91] dark:border-[#65402E]"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#F56A3F] shrink-0" aria-hidden />
                 Enterprise Operations Hub
               </div>
-              <h1 className="text-2xl sm:text-4xl font-black text-foreground tracking-tight">
+              <h1
+                data-testid="enterprise-hub-heading"
+                className="text-2xl sm:text-4xl font-black tracking-tight text-[#18181B] dark:text-[#FAFAFA]"
+              >
                 Automated Kitchen Operating System
               </h1>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
+              <p
+                data-testid="enterprise-hub-description"
+                className="text-sm sm:text-base max-w-2xl text-[#475569] dark:text-[#CBD5E1]"
+              >
                 Eliminate manual supplier typing with AI invoice scanning, auto-dispatch POs when par falls low, deplete stock live with POS registers, and reconcile directly to Xero/QuickBooks.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div
+              data-testid="enterprise-hub-actions"
+              className="flex flex-wrap items-center gap-3 shrink-0"
+            >
               <Button
                 variant="outline"
                 size="sm"
                 asChild
-                className="font-bold border-orange-500/40 text-orange-600 dark:text-orange-400 hover:bg-orange-500/10"
+                className="font-bold border-[#F1CDBB] text-[#C2410C] hover:bg-[#FFF4EC] hover:text-[#9A3412] focus-visible:ring-[#F56A3F] dark:border-[#65402E] dark:text-[#FDBA91] dark:hover:bg-[#492C20] dark:hover:text-[#FDBA91]"
               >
                 <Link to="/team">Staff & Roles (RBAC)</Link>
               </Button>
               <Button
                 size="sm"
                 asChild
-                className="bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-md shadow-orange-950/50"
+                className="bg-[#C2410C] hover:bg-[#9A3412] active:bg-[#7C2D12] text-white font-bold shadow-md focus-visible:ring-2 focus-visible:ring-[#F56A3F] focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
               >
                 <Link to="/billing">Enterprise Plan Details</Link>
               </Button>
@@ -749,7 +1255,7 @@ export default function EnterprisePage() {
 
         {/* Feature Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid grid-cols-2 md:grid-cols-4 h-auto p-1.5 bg-muted/70 rounded-xl gap-1">
+          <TabsList className="grid grid-cols-2 md:grid-cols-6 h-auto p-1.5 bg-muted/70 rounded-xl gap-1">
             <TabsTrigger
               value="invoice-scanner"
               className="py-2.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 data-[state=active]:bg-background data-[state=active]:text-orange-600 data-[state=active]:shadow-sm"
@@ -777,6 +1283,20 @@ export default function EnterprisePage() {
             >
               <Database className="h-4 w-4 shrink-0" />
               <span>Accounting Direct Sync</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="portal-dispatch"
+              className="py-2.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 data-[state=active]:bg-background data-[state=active]:text-orange-600 data-[state=active]:shadow-sm"
+            >
+              <Building2 className="h-4 w-4 shrink-0" />
+              <span>Portal & Dispatch</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="extensions"
+              className="py-2.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 data-[state=active]:bg-background data-[state=active]:text-orange-600 data-[state=active]:shadow-sm"
+            >
+              <Layers className="h-4 w-4 shrink-0" />
+              <span>Extensions</span>
             </TabsTrigger>
           </TabsList>
 
@@ -1077,7 +1597,11 @@ export default function EnterprisePage() {
                     size="sm"
                     variant="secondary"
                     disabled={!lastReceivedInvoice?.id || confirmReceiptMutation.isPending}
-                    onClick={() => confirmReceiptMutation.mutate(`receipt-${Date.now()}`)}
+                    onClick={() =>
+                      confirmReceiptMutation.mutate(
+                        `receipt-ui-${String(lastReceivedInvoice?.id || "none")}`
+                      )
+                    }
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
                     Confirm Physical Receipt
@@ -1262,9 +1786,45 @@ export default function EnterprisePage() {
                   <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="font-bold text-foreground">Lightspeed Register #1</span>
+                      <span className="font-bold text-foreground">POS connection control</span>
                     </div>
-                    <span className="text-emerald-600 font-bold">Online & Syncing</span>
+                    <span className="text-emerald-600 font-bold">{(posConnectionsData?.connections || []).length} linked</span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">Provider</Label>
+                    <Input
+                      value={posProvider}
+                      onChange={(e) => setPosProvider(e.target.value)}
+                      className="text-xs"
+                      placeholder="lightspeed"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">Location</Label>
+                    <select
+                      className="w-full h-10 rounded-md border bg-background px-3 text-xs"
+                      value={posLocationId}
+                      onChange={(e) => setPosLocationId(e.target.value)}
+                    >
+                      <option value="">Select location...</option>
+                      {(enterpriseLocations?.locations || []).map((loc: any) => (
+                        <option key={loc.id} value={loc.id}>
+                          {loc.code} - {loc.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">External Event ID (idempotency)</Label>
+                    <Input
+                      value={posExternalEventId}
+                      onChange={(e) => setPosExternalEventId(e.target.value)}
+                      className="text-xs"
+                      placeholder="POS-EVT-12345"
+                    />
                   </div>
 
                   <div className="space-y-2">
@@ -1285,6 +1845,55 @@ export default function EnterprisePage() {
                       value={posQty}
                       onChange={(e) => setPosQty(Number(e.target.value) || 1)}
                       className="text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => upsertPosConnectionMutation.mutate()}
+                      disabled={upsertPosConnectionMutation.isPending}
+                      className="text-xs"
+                    >
+                      Save Connection
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => upsertPosMappingMutation.mutate()}
+                      disabled={upsertPosMappingMutation.isPending}
+                      className="text-xs"
+                    >
+                      Save Mapping
+                    </Button>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">Mapping Menu Item Name</Label>
+                    <Input
+                      value={mappingMenuItemName}
+                      onChange={(e) => setMappingMenuItemName(e.target.value)}
+                      className="text-xs"
+                      placeholder="Prime Angus Ribeye Steak (300g)"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">Mapping Menu Item Key</Label>
+                    <Input
+                      value={mappingMenuItemKey}
+                      onChange={(e) => setMappingMenuItemKey(e.target.value)}
+                      className="text-xs"
+                      placeholder="prime angus ribeye steak 300g"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">Recipe ID</Label>
+                    <Input
+                      value={mappingRecipeId}
+                      onChange={(e) => setMappingRecipeId(e.target.value)}
+                      className="text-xs"
+                      placeholder="UUID recipe id"
                     />
                   </div>
 
@@ -1343,12 +1952,270 @@ export default function EnterprisePage() {
                       ))}
                     </div>
                   )}
+
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="rounded-lg border p-3 space-y-2">
+                      <div className="text-xs font-semibold">Connections</div>
+                      <div className="space-y-1 max-h-40 overflow-auto">
+                        {(posConnectionsData?.connections || []).map((conn: any) => (
+                          <div key={conn.id} className="text-[11px] border rounded px-2 py-1">
+                            <div className="font-semibold">{conn.provider}</div>
+                            <div className="text-muted-foreground">{conn.status} · {conn.locationId || "org-wide"}</div>
+                          </div>
+                        ))}
+                        {!(posConnectionsData?.connections || []).length ? <div className="text-[11px] text-muted-foreground">No connections yet.</div> : null}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border p-3 space-y-2">
+                      <div className="text-xs font-semibold">Depletion Mappings</div>
+                      <div className="space-y-1 max-h-40 overflow-auto">
+                        {(posMappingsData?.mappings || []).slice(0, 20).map((map: any) => (
+                          <div key={map.id} className="text-[11px] border rounded px-2 py-1">
+                            <div className="font-semibold">{map.menuItemName}</div>
+                            <div className="text-muted-foreground">{map.menuItemKey} → {map.recipeId || "missing recipe"}</div>
+                          </div>
+                        ))}
+                        {!(posMappingsData?.mappings || []).length ? <div className="text-[11px] text-muted-foreground">No mappings yet.</div> : null}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border p-3 space-y-2">
+                      <div className="text-xs font-semibold">Exceptions</div>
+                      <div className="space-y-1 max-h-40 overflow-auto">
+                        {(posExceptionsData?.exceptions || []).slice(0, 20).map((log: any) => (
+                          <div key={log.id} className="text-[11px] border rounded px-2 py-1">
+                            <div className="font-semibold">{log.ingredientName}</div>
+                            <div className="text-muted-foreground">{log.status} · {log.reason || "n/a"}</div>
+                          </div>
+                        ))}
+                        {!(posExceptionsData?.exceptions || []).length ? <div className="text-[11px] text-muted-foreground">No active exceptions.</div> : null}
+                      </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>
           </TabsContent>
 
-          {/* TAB 4: ACCOUNTING DIRECT SYNC */}
+          {/* TAB 4: PORTAL + DISPATCH */}
+          <TabsContent value="portal-dispatch" className="space-y-6">
+            <Card className="shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg font-bold">Corporate Ordering Portal & Multi-Site Dispatch</CardTitle>
+                <CardDescription className="text-xs">
+                  Create corporate portal accounts, capture orders with idempotent references, acknowledge, and dispatch/deliver manifests.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                  <Input value={portalClientName} onChange={(e) => setPortalClientName(e.target.value)} placeholder="Client name" className="text-xs" />
+                  <Input value={portalClientEmail} onChange={(e) => setPortalClientEmail(e.target.value)} placeholder="client@company.com" className="text-xs" />
+                  <Button size="sm" variant="outline" onClick={() => createPortalAccountMutation.mutate()} disabled={createPortalAccountMutation.isPending}>
+                    Save Portal Account
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
+                  <select
+                    className="h-10 rounded-md border bg-background px-3 text-xs"
+                    value={portalAccountId}
+                    onChange={(e) => setPortalAccountId(e.target.value)}
+                  >
+                    <option value="">Select account...</option>
+                    {(portalAccountsData?.accounts || []).map((account: any) => (
+                      <option key={account.id} value={account.id}>
+                        {account.clientName} ({account.clientEmail})
+                      </option>
+                    ))}
+                  </select>
+                  <Input value={portalOrderItemName} onChange={(e) => setPortalOrderItemName(e.target.value)} placeholder="Order line item" className="text-xs" />
+                  <Input value={portalOrderQty} onChange={(e) => setPortalOrderQty(e.target.value)} placeholder="Qty" className="text-xs" />
+                  <Button size="sm" onClick={() => createPortalOrderMutation.mutate()} disabled={createPortalOrderMutation.isPending} className="bg-orange-600 hover:bg-orange-700 text-white">
+                    Create Portal Order
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                  <Input value={portalOrderId} onChange={(e) => setPortalOrderId(e.target.value)} placeholder="Order ID for manifest" className="text-xs" />
+                  <Button size="sm" variant="outline" onClick={() => createManifestMutation.mutate()} disabled={createManifestMutation.isPending}>
+                    Create Dispatch Manifest
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="rounded-lg border p-3 space-y-2">
+                    <div className="text-xs font-semibold">Portal Accounts</div>
+                    <div className="space-y-1 max-h-48 overflow-auto">
+                      {(portalAccountsData?.accounts || []).map((account: any) => (
+                        <div key={account.id} className="text-[11px] border rounded px-2 py-1">
+                          <div className="font-semibold">{account.clientName}</div>
+                          <div className="text-muted-foreground">{account.clientEmail} · {account.status}</div>
+                        </div>
+                      ))}
+                      {!(portalAccountsData?.accounts || []).length ? <div className="text-[11px] text-muted-foreground">No accounts yet.</div> : null}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border p-3 space-y-2">
+                    <div className="text-xs font-semibold">Corporate Orders</div>
+                    <div className="space-y-1 max-h-48 overflow-auto">
+                      {(portalOrdersData?.orders || []).map((order: any) => (
+                        <div key={order.id} className="text-[11px] border rounded px-2 py-1">
+                          <div className="font-semibold">{order.orderNumber}</div>
+                          <div className="text-muted-foreground">{order.status} · {order.locationId || "unscoped"}</div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 px-2 mt-1 text-[10px]"
+                            onClick={() => acknowledgePortalOrderMutation.mutate(order.id)}
+                            disabled={acknowledgePortalOrderMutation.isPending}
+                          >
+                            Acknowledge
+                          </Button>
+                        </div>
+                      ))}
+                      {!(portalOrdersData?.orders || []).length ? <div className="text-[11px] text-muted-foreground">No orders yet.</div> : null}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border p-3 space-y-2">
+                    <div className="text-xs font-semibold">Dispatch Manifests</div>
+                    <div className="space-y-1 max-h-48 overflow-auto">
+                      {(dispatchManifestsData?.manifests || []).map((manifest: any) => (
+                        <div key={manifest.id} className="text-[11px] border rounded px-2 py-1">
+                          <div className="font-semibold">{manifest.trackingRef || manifest.id}</div>
+                          <div className="text-muted-foreground">{manifest.status} · {manifest.locationId || "unscoped"}</div>
+                          <div className="flex gap-1 mt-1">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-6 px-2 text-[10px]"
+                              onClick={() => dispatchManifestMutation.mutate(manifest.id)}
+                              disabled={dispatchManifestMutation.isPending}
+                            >
+                              Dispatch
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-6 px-2 text-[10px]"
+                              onClick={() => deliverManifestMutation.mutate(manifest.id)}
+                              disabled={deliverManifestMutation.isPending}
+                            >
+                              Deliver
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                      {!(dispatchManifestsData?.manifests || []).length ? <div className="text-[11px] text-muted-foreground">No manifests yet.</div> : null}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* TAB 5: EXTENSIONS + FLAGS + METRICS */}
+          <TabsContent value="extensions" className="space-y-6">
+            <Card className="shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg font-bold">Demand-Led Extensions Framework</CardTitle>
+                <CardDescription className="text-xs">
+                  Manage extension definitions, feature rollouts by location, and measurable adoption/value metrics.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                  <Input value={extensionKey} onChange={(e) => setExtensionKey(e.target.value)} placeholder="extension_key" className="text-xs" />
+                  <Input value={extensionName} onChange={(e) => setExtensionName(e.target.value)} placeholder="Extension display name" className="text-xs md:col-span-2" />
+                  <Button size="sm" onClick={() => saveExtensionMutation.mutate()} disabled={saveExtensionMutation.isPending}>
+                    Save Extension
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                  <Input value={flagKey} onChange={(e) => setFlagKey(e.target.value)} placeholder="flag_key" className="text-xs" />
+                  <Input value={flagRolloutPct} onChange={(e) => setFlagRolloutPct(e.target.value)} placeholder="Rollout %" className="text-xs" />
+                  <Button size="sm" variant="outline" onClick={() => saveFeatureFlagMutation.mutate()} disabled={saveFeatureFlagMutation.isPending}>
+                    Save Feature Flag
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
+                  <select
+                    className="h-10 rounded-md border bg-background px-3 text-xs"
+                    value={metricExtensionId}
+                    onChange={(e) => setMetricExtensionId(e.target.value)}
+                  >
+                    <option value="">Select extension...</option>
+                    {(enterpriseExtensionsData?.extensions || []).map((ext: any) => (
+                      <option key={ext.id} value={ext.id}>
+                        {ext.extensionKey} ({ext.status})
+                      </option>
+                    ))}
+                  </select>
+                  <Input value={metricKey} onChange={(e) => setMetricKey(e.target.value)} placeholder="metric_key" className="text-xs" />
+                  <Input value={metricValue} onChange={(e) => setMetricValue(e.target.value)} placeholder="value" className="text-xs" />
+                  <Button size="sm" variant="outline" onClick={() => postExtensionMetricMutation.mutate()} disabled={postExtensionMetricMutation.isPending}>
+                    Post Metric
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="rounded-lg border p-3 space-y-2">
+                    <div className="text-xs font-semibold">Extensions</div>
+                    <div className="space-y-1 max-h-52 overflow-auto">
+                      {(enterpriseExtensionsData?.extensions || []).map((ext: any) => (
+                        <div key={ext.id} className="text-[11px] border rounded px-2 py-1">
+                          <div className="font-semibold">{ext.displayName}</div>
+                          <div className="text-muted-foreground">{ext.extensionKey} · {ext.status}</div>
+                        </div>
+                      ))}
+                      {!(enterpriseExtensionsData?.extensions || []).length ? <div className="text-[11px] text-muted-foreground">No extensions yet.</div> : null}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border p-3 space-y-2">
+                    <div className="text-xs font-semibold">Feature Flags</div>
+                    <div className="space-y-1 max-h-52 overflow-auto">
+                      {(enterpriseFlagsData?.flags || []).map((flag: any) => (
+                        <div key={flag.id} className="text-[11px] border rounded px-2 py-1">
+                          <div className="font-semibold">{flag.flagKey}</div>
+                          <div className="text-muted-foreground">{flag.status} · {flag.rolloutPct}%</div>
+                        </div>
+                      ))}
+                      {!(enterpriseFlagsData?.flags || []).length ? <div className="text-[11px] text-muted-foreground">No flags yet.</div> : null}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border p-3 space-y-2">
+                    <div className="text-xs font-semibold">Effective Flags ({posLocationId ? "location-scoped" : "org-wide"})</div>
+                    <div className="space-y-1 max-h-52 overflow-auto">
+                      {(enterpriseEffectiveFlagsData?.effectiveFlags || []).map((flag: any) => (
+                        <div key={flag.id} className="text-[11px] border rounded px-2 py-1">
+                          <div className="font-semibold">{flag.flagKey}</div>
+                          <div className="text-muted-foreground">effective · {flag.rolloutPct}%</div>
+                        </div>
+                      ))}
+                      {!(enterpriseEffectiveFlagsData?.effectiveFlags || []).length ? <div className="text-[11px] text-muted-foreground">No effective flags.</div> : null}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border p-3 space-y-2">
+                  <div className="text-xs font-semibold">Extension Metrics</div>
+                  <div className="space-y-1 max-h-52 overflow-auto">
+                    {(extensionMetricsData?.metrics || []).map((metric: any) => (
+                      <div key={metric.id} className="text-[11px] border rounded px-2 py-1">
+                        <div className="font-semibold">{metric.metricKey}</div>
+                        <div className="text-muted-foreground">{Number(metric.metricValue || 0).toFixed(4)} · {new Date(metric.measuredAt).toLocaleString()}</div>
+                      </div>
+                    ))}
+                    {!(extensionMetricsData?.metrics || []).length ? <div className="text-[11px] text-muted-foreground">No metrics posted yet.</div> : null}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* TAB 6: ACCOUNTING DIRECT SYNC */}
           <TabsContent value="accounting" className="space-y-6">
             <Card className="shadow-sm">
               <CardHeader>

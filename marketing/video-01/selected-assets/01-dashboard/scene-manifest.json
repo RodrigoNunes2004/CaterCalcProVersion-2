@@ -1,0 +1,17 @@
+{
+  "title": "Dashboard and business overview",
+  "timeline": "00:12–00:22",
+  "narrative": "Populated KPIs and upcoming events for Harbour & Flame.",
+  "onScreenText": "Your catering operations at a glance",
+  "claimNotes": "No billing or Stripe footage in Video 01.",
+  "inPoint": 2,
+  "outPoint": 11,
+  "screenshots": [
+    "screenshots/dashboard/05-dashboard-overview.png",
+    "screenshots/dashboard/06-dashboard-financial-kpis.png"
+  ],
+  "recordings": [
+    "recordings/01-dashboard-tour.mp4"
+  ],
+  "alternateRecordings": []
+}

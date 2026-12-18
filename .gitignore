@@ -10,10 +10,16 @@ dist-ssr/
 # Tests
 test.db/
 dev.db/
+.pglite-verify-e2e/
+.pglite-*/
+.recipe-image-storage/
 
 # Environment variables
 .env
 .env.local
+.env.neon-development.local
+.env.*.local
+docs/_neon-dev-audit-raw.json
 
 # Logs
 logs/
@@ -44,3 +50,5 @@ drizzle/schema.ts
 
 
 
+
+.vercel

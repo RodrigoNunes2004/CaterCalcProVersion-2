@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import ActualVsTheoreticalCost from "@/components/ActualVsTheoreticalCost";
+import YieldWasteAnalytics from "@/components/YieldWasteAnalytics";
 import {
   Card,
   CardContent,
@@ -344,7 +345,12 @@ export default function AnalyticsPage() {
           </Button>
         </div>
 
-        {activeAnalyticsTab === "avt" && <ActualVsTheoreticalCost />}
+        {activeAnalyticsTab === "avt" && (
+          <div className="space-y-6">
+            <ActualVsTheoreticalCost />
+            <YieldWasteAnalytics />
+          </div>
+        )}
 
         {(activeAnalyticsTab === "overview" || activeAnalyticsTab === "gst") && (
           <>

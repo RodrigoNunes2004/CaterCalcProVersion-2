@@ -1,0 +1,302 @@
+{
+  "generatedAt": "2026-12-03T04:43:43.085Z",
+  "baseUrl": "http://localhost:3001",
+  "screenshots": [
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\branding\\01-landing-page-hero.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\branding\\02-landing-page-features.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\branding\\03-landing-page-pricing.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\branding\\04-company-profile.png",
+      "status": "captured",
+      "note": "Billing page used as profile equivalent"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\analytics\\50-subscription-and-feature-overview.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\dashboard\\05-dashboard-overview.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\dashboard\\06-dashboard-financial-kpis.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\dashboard\\07-dashboard-upcoming-events.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\dashboard\\08-dashboard-cost-and-profit-trends.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\analytics\\46-analytics-dashboard.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\analytics\\47-food-cost-analysis.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\recipes\\09-recipe-catalogue.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\recipes\\10-recipe-angus-ribeye-overview.png",
+      "status": "captured",
+      "note": "First recipe editor"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\recipes\\11-recipe-ingredients-and-costing.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\recipes\\12-recipe-preparation-instructions.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\recipes\\13-recipe-allergens-and-dietary-information.png",
+      "status": "captured",
+      "note": "No explicit allergens field in current UI"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\recipes\\14-recipe-scaling-before.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\recipes\\15-recipe-scaling-after.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\recipes\\16-recipe-cost-per-portion.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\menus\\17-menu-catalogue.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\menus\\18-premium-corporate-gala-menu.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\menus\\19-menu-recipe-composition.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\menus\\20-menu-cost-per-guest.png",
+      "status": "captured",
+      "note": "Menu details available; per-guest metric inferred from event costing"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\menus\\21-menu-selling-price-and-profitability.png",
+      "status": "captured",
+      "note": "Selling price shown in events/quotes"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\events\\22-events-overview.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\events\\23-event-calendar.png",
+      "status": "captured",
+      "note": "Calendar view not implemented; recent events grid captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\events\\24-summer-corporate-gala-overview.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\events\\25-event-guest-count-and-menu.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\events\\26-event-costing-breakdown.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\events\\27-event-quotation-preview.png",
+      "status": "captured",
+      "note": "Quote preview not implemented; pricing breakdown used"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\events\\28-event-quotation-financial-summary.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\preparation\\29-preparation-list-overview.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\preparation\\30-event-preparation-list.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\purchasing\\31-purchasing-requirements.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\purchasing\\32-purchase-order-overview.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\purchasing\\33-purchase-order-details.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\inventory\\38-supplier-directory.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\inventory\\39-supplier-product-catalogue.png",
+      "status": "captured",
+      "note": "Supplier pricing and purchase order details"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\ai\\44-ai-invoice-upload.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\ai\\45-ai-invoice-processing-result.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\analytics\\49-integrations-overview.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\inventory\\34-inventory-dashboard.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\inventory\\35-inventory-product-list.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\inventory\\36-inventory-stock-levels.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\inventory\\37-inventory-product-details.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\ai\\40-ai-recipe-generator.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\ai\\41-ai-recipe-generation-prompt.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\ai\\42-ai-generated-recipe-result.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\ai\\43-ai-recipe-costing-result.png",
+      "status": "captured",
+      "note": ""
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\analytics\\48-staff-management.png",
+      "status": "captured",
+      "note": ""
+    }
+  ],
+  "recordings": [
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\01-dashboard-tour.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\02-recipe-costing.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\03-recipe-scaling.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\04-menu-profitability.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\05-event-management.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\06-event-quotation.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\07-preparation-planning.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\08-purchasing-and-inventory.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\09-ai-recipe-generation.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\10-ai-invoice-processing.webm",
+      "status": "captured"
+    },
+    {
+      "file": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\recordings\\11-business-analytics.webm",
+      "status": "captured"
+    }
+  ]
+}

@@ -150,8 +150,8 @@ export default function Navigation({
 
   return (
     <>
-      {/* Desktop / Tablet Navigation Header */}
-      <div className="hidden lg:flex items-center space-x-1.5 xl:space-x-2">
+      {/* Desktop Navigation Header (xl+) */}
+      <div className="hidden xl:flex items-center space-x-1.5">
         {/* Primary nav buttons */}
         <div className="flex items-center space-x-1">
           {primaryNavItems.map(({ path, label, icon: Icon }) => {
@@ -354,8 +354,8 @@ export default function Navigation({
         </Button>
       </div>
 
-      {/* Mobile & Tablet Compact Top Controls (hidden on lg+) */}
-      <div className="lg:hidden flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+      {/* Mobile / Tablet / Laptop Compact Top Controls (shown below xl) */}
+      <div className="xl:hidden flex items-center space-x-1.5 sm:space-x-2 shrink-0">
         <Link to="/billing">
           <PlanBadge planTier={planTier} loading={planAccessLoading} />
         </Link>

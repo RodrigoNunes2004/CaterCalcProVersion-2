@@ -1,0 +1,144 @@
+[
+  {
+    "recipeId": "73cb1c71-7b84-40d9-820e-3e679f606d5c",
+    "recipeName": "Angus Ribeye with Red Wine Jus",
+    "category": "main",
+    "servings": 10,
+    "description": "Premium Angus ribeye with reduced red wine jus.",
+    "ingredients": [
+      { "name": "Angus Ribeye", "quantity": 3.2, "unit": "kg" },
+      { "name": "Red Wine", "quantity": 0.9, "unit": "L" },
+      { "name": "Shallots", "quantity": 0.5, "unit": "kg" },
+      { "name": "Butter", "quantity": 0.25, "unit": "kg" }
+    ],
+    "accompaniments": ["Reduced red wine jus", "Optional seasonal greens or fondant potato for plating context"],
+    "expectedFileName": "angus-ribeye-with-red-wine-jus.jpg",
+    "recommendedDimensions": "3840x2160 master, 16:9 safe crop at 1920x1080",
+    "supportedFormats": ["jpg", "png", "webp"],
+    "storageNote": "No recipe image field in app schema yet — deliver masters to marketing/video-01/recipe-images/originals/"
+  },
+  {
+    "recipeId": "ecff88a3-d6b4-41bb-a959-f6b32053edc8",
+    "recipeName": "Seared Scallops with Cauliflower Purée",
+    "category": "starter",
+    "servings": 10,
+    "description": "Pan-seared scallops with silky cauliflower puree and browned butter.",
+    "ingredients": [
+      { "name": "Scallops", "quantity": 1.8, "unit": "kg" },
+      { "name": "Cauliflower", "quantity": 2.4, "unit": "kg" },
+      { "name": "Butter", "quantity": 0.35, "unit": "kg" },
+      { "name": "Cream", "quantity": 0.7, "unit": "L" }
+    ],
+    "accompaniments": ["Browned butter", "Cauliflower purée base"],
+    "expectedFileName": "seared-scallops-with-cauliflower-puree.jpg",
+    "recommendedDimensions": "3840x2160 master, 16:9 safe crop at 1920x1080",
+    "supportedFormats": ["jpg", "png", "webp"],
+    "storageNote": "No in-app upload — store under marketing/video-01/recipe-images/originals/"
+  },
+  {
+    "recipeId": "624591bd-131d-48bf-aadd-52707d5f3aff",
+    "recipeName": "Crispy Skin Salmon",
+    "category": "main",
+    "servings": 14,
+    "description": "Pan-roasted salmon with crisp skin and lemon butter.",
+    "ingredients": [
+      { "name": "Atlantic Salmon Fillet", "quantity": 3.8, "unit": "kg" },
+      { "name": "Butter", "quantity": 0.3, "unit": "kg" },
+      { "name": "Lemon", "quantity": 0.4, "unit": "kg" }
+    ],
+    "accompaniments": ["Lemon butter", "Seasonal greens or crushed potatoes as styled garnish"],
+    "expectedFileName": "crispy-skin-salmon.jpg",
+    "recommendedDimensions": "3840x2160 master, 16:9 safe crop at 1920x1080",
+    "supportedFormats": ["jpg", "png", "webp"],
+    "storageNote": "No in-app upload — store under marketing/video-01/recipe-images/originals/"
+  },
+  {
+    "recipeId": "ba939868-b4ec-4784-9bb6-81dab80c62da",
+    "recipeName": "Slow-Braised Lamb Shoulder",
+    "category": "main",
+    "servings": 12,
+    "description": "Slow-braised lamb shoulder with aromatic herbs.",
+    "ingredients": [
+      { "name": "Lamb Shoulder", "quantity": 4.8, "unit": "kg" },
+      { "name": "Rosemary", "quantity": 0.12, "unit": "kg" },
+      { "name": "Garlic", "quantity": 0.4, "unit": "kg" },
+      { "name": "Red Wine", "quantity": 0.7, "unit": "L" }
+    ],
+    "accompaniments": ["Pan jus", "Root vegetables or potato gratin for banquet plating"],
+    "expectedFileName": "slow-braised-lamb-shoulder.jpg",
+    "recommendedDimensions": "3840x2160 master, 16:9 safe crop at 1920x1080",
+    "supportedFormats": ["jpg", "png", "webp"],
+    "storageNote": "No in-app upload — store under marketing/video-01/recipe-images/originals/"
+  },
+  {
+    "recipeId": "dc67f626-ed01-457a-9f73-26f7ea6e6249",
+    "recipeName": "Wild Mushroom Risotto",
+    "category": "main",
+    "servings": 18,
+    "description": "Creamy risotto with wild mushrooms and parmesan.",
+    "ingredients": [
+      { "name": "Wild Mushrooms", "quantity": 2.3, "unit": "kg" },
+      { "name": "Arborio Rice", "quantity": 1.9, "unit": "kg" },
+      { "name": "Parmesan", "quantity": 0.45, "unit": "kg" },
+      { "name": "Vegetable Stock", "quantity": 3.2, "unit": "L" }
+    ],
+    "accompaniments": ["Parmesan shard", "Mushroom garnish", "Optional truffle oil highlight"],
+    "expectedFileName": "wild-mushroom-risotto.jpg",
+    "recommendedDimensions": "3840x2160 master, 16:9 safe crop at 1920x1080",
+    "supportedFormats": ["jpg", "png", "webp"],
+    "storageNote": "No in-app upload — store under marketing/video-01/recipe-images/originals/"
+  },
+  {
+    "recipeId": "efd471b3-133a-43ad-a422-fd7d4e33454e",
+    "recipeName": "Roasted Pumpkin and Quinoa Bowl",
+    "category": "main",
+    "servings": 20,
+    "description": "Roasted pumpkin and quinoa bowl with herbs and dressing.",
+    "ingredients": [
+      { "name": "Pumpkin", "quantity": 4.2, "unit": "kg" },
+      { "name": "Quinoa", "quantity": 2.1, "unit": "kg" },
+      { "name": "Olive Oil", "quantity": 0.35, "unit": "L" }
+    ],
+    "accompaniments": ["Herb dressing", "Toasted seeds or feta as optional styling"],
+    "expectedFileName": "roasted-pumpkin-and-quinoa-bowl.jpg",
+    "recommendedDimensions": "3840x2160 master, 16:9 safe crop at 1920x1080",
+    "supportedFormats": ["jpg", "png", "webp"],
+    "storageNote": "No in-app upload — store under marketing/video-01/recipe-images/originals/"
+  },
+  {
+    "recipeId": "fecdb904-01de-459c-842b-3cc1ecc8e031",
+    "recipeName": "Dark Chocolate Fondant",
+    "category": "dessert",
+    "servings": 20,
+    "description": "Rich dark chocolate fondant with soft center.",
+    "ingredients": [
+      { "name": "Dark Chocolate", "quantity": 1.9, "unit": "kg" },
+      { "name": "Eggs", "quantity": 9, "unit": "dozen" },
+      { "name": "Caster Sugar", "quantity": 1.2, "unit": "kg" },
+      { "name": "Butter", "quantity": 0.8, "unit": "kg" }
+    ],
+    "accompaniments": ["Vanilla ice cream or berry coulis", "Powdered sugar accent"],
+    "expectedFileName": "dark-chocolate-fondant.jpg",
+    "recommendedDimensions": "3840x2160 master, 16:9 safe crop at 1920x1080",
+    "supportedFormats": ["jpg", "png", "webp"],
+    "storageNote": "No in-app upload — store under marketing/video-01/recipe-images/originals/"
+  },
+  {
+    "recipeId": "2286693a-b201-4e18-afde-a3d76a47aadb",
+    "recipeName": "Vanilla Bean Panna Cotta",
+    "category": "dessert",
+    "servings": 20,
+    "description": "Vanilla panna cotta with berry garnish.",
+    "ingredients": [
+      { "name": "Cream", "quantity": 2.1, "unit": "L" },
+      { "name": "Vanilla Bean", "quantity": 0.03, "unit": "kg" },
+      { "name": "Caster Sugar", "quantity": 0.65, "unit": "kg" },
+      { "name": "Fresh Berries", "quantity": 1.2, "unit": "kg" }
+    ],
+    "accompaniments": ["Fresh berries", "Mint leaf garnish"],
+    "expectedFileName": "vanilla-bean-panna-cotta.jpg",
+    "recommendedDimensions": "3840x2160 master, 16:9 safe crop at 1920x1080",
+    "supportedFormats": ["jpg", "png", "webp"],
+    "storageNote": "No in-app upload — store under marketing/video-01/recipe-images/originals/"
+  }
+]

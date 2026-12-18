@@ -1,0 +1,17 @@
+{
+  "title": "Menu profitability",
+  "timeline": "00:34–00:45",
+  "narrative": "Premium Corporate Gala menu composition.",
+  "onScreenText": "Build menus from costed recipes",
+  "claimNotes": "Per-guest sell price is reinforced in the events scene.",
+  "inPoint": 1,
+  "outPoint": 10,
+  "screenshots": [
+    "screenshots/menus/18-premium-corporate-gala-menu.png",
+    "screenshots/menus/19-menu-recipe-composition.png"
+  ],
+  "recordings": [
+    "recordings/04-menu-profitability.mp4"
+  ],
+  "alternateRecordings": []
+}
