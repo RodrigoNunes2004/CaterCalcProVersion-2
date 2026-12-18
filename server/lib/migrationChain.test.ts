@@ -10,17 +10,18 @@ describe("active Drizzle migration chain", () => {
     entries: Array<{ idx: number; tag: string; when: number }>;
   };
 
-  it("journals 0000–0003 then 0006 only (0005 deferred, no Yield)", () => {
+  it("journals 0000–0004 then 0006 (0005 deferred; Yield active)", () => {
     const tags = journal.entries.map((e) => e.tag);
     expect(tags).toEqual([
       "0000_needy_human_robot",
       "0001_workable_eternals",
       "0002_add_event_menu_id",
       "0003_flippant_siren",
+      "0004_yield_batches",
       "0006_recipe_images",
     ]);
     expect(tags.some((t) => t.includes("0005"))).toBe(false);
-    expect(tags.some((t) => t.includes("yield"))).toBe(false);
+    expect(tags).toContain("0004_yield_batches");
   });
 
   it("keeps journal idx contiguous and timestamps non-decreasing", () => {
@@ -64,6 +65,7 @@ describe("active Drizzle migration chain", () => {
     expect(m6).not.toMatch(/yield_batches/);
     expect(m6).not.toMatch(/draft_name|match_status/);
     const activeSql = readdirSync(drizzleDir).filter((f) => f.endsWith(".sql"));
-    expect(activeSql).not.toContain("0004_yield_batches.sql");
+    expect(activeSql).toContain("0004_yield_batches.sql");
+    expect(activeSql).toContain("0006_recipe_images.sql");
   });
 });

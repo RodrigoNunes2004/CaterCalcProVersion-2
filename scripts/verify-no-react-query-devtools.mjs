@@ -50,6 +50,7 @@ const sourceFiles = [
   (p) =>
     !p.includes("verify-no-react-query-devtools") &&
     !p.includes("verify-prod-bundle-no-devtools") &&
+    !p.includes("verify-landing-no-devtools") &&
     !p.includes("noReactQueryDevtools.test")
 );
 

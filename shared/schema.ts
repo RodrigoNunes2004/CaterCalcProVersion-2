@@ -1,4 +1,5 @@
- pgTable,
+import {
+  pgTable,
   text,
   timestamp,
   boolean,
