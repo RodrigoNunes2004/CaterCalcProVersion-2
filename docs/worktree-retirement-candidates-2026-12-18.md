@@ -4,16 +4,29 @@ Evidence gathered 2026-12-18 against authoritative tip `4f720c1` on `integration
 
 **Do not delete recovery branches or `_consolidation-backups`.** Worktree removal only after product-owner confirmation.
 
-## Safe to retire (redundant with consolidation)
+## Retirement status (2026-12-18 PO approval — first group)
 
-| Worktree path | HEAD | Branch | Dirty files | Relation to `4f720c1` | Evidence |
-|---------------|------|--------|-------------|------------------------|----------|
+| Worktree path | Outcome | Notes |
+|---------------|---------|-------|
+| `…\caterCalcProVersion-2-ci-recovery` | **Removed** | Clean; commits already in tip |
+| `D:\saasProjects\ccp-ui-clean` | **Removed** | Clean; `git cherry` marked unique commits as already upstream; AppShell/Navigator hashes matched tip |
+| `C:\Users\Rodrigo\AppData\Local\ccp-ui-baseline` | **Removed** | Clean; ancestor of tip |
+| `…\caterCalcPro-devtools-free-record` | **Skipped** | Dirty untracked `server/scripts/marketing/` + local `.env` |
+| `…\caterCalcProVersion-2-costing-verify` | **Skipped** | Dirty porcelain (5) + local `dev.db`/`node_modules` |
+| `…\caterCalcProVersion-2-phase-a2` | **Skipped** | Dirty porcelain (6) |
+
+Recovered ≈ **160 MB** from the three removed worktrees (including their `node_modules`).
+
+## Originally listed safe-to-retire candidates
+
+| Worktree path | HEAD | Branch | Dirty files | Relation to tip | Evidence |
+|---------------|------|--------|-------------|-----------------|----------|
 | `D:\saasProjects\cater-calc\caterCalcPro-devtools-free-record` | `de794be` | detached | 1 | ancestor of tip | Devtools-removal line already in consolidation; tip docs-only |
 | `D:\saasProjects\cater-calc\caterCalcProVersion-2-ci-recovery` | `9078678` | `fix/ci-typescript-recovery` | 0 | ancestor of tip | Superseded by `fix/ci-typescript-recovery-2` @ `3f07353` (merged) |
 | `D:\saasProjects\cater-calc\caterCalcProVersion-2-costing-verify` | `1b734b9` | `verify-costing-clean` | 5 | ancestor of tip | Costing verify branch; suite/docs present on primary |
 | `D:\saasProjects\cater-calc\caterCalcProVersion-2-phase-a2` | `129f3ea` | `phase-a2-verify` | 6 | ancestor of tip | Phase-A2 verify; lockfile/CI already on primary |
-| `D:\saasProjects\ccp-ui-clean` | `43146c4` | detached | 0 | diverged duplicate | Same message as CI UI fix; not on tip path — duplicate sandbox |
-| `C:\Users\Rodrigo\AppData\Local\ccp-ui-baseline` | `3afb0f8` | detached | 0 | ancestor (`main` tip of that line) | AppData copy of pre-consolidation main; not needed for daily work |
+| `D:\saasProjects\ccp-ui-clean` | `43146c4` | detached | 0 | cherry-equivalent in tip | Duplicate sandbox of CI UI fixes |
+| `C:\Users\Rodrigo\AppData\Local\ccp-ui-baseline` | `3afb0f8` | detached | 0 | ancestor | AppData copy of pre-consolidation main |
 
 ## Retire after PO confirms UI/demo parity
 
