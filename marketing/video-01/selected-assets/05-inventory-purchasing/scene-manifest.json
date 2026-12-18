@@ -1,0 +1,18 @@
+{
+  "title": "Inventory and purchasing",
+  "timeline": "01:00–01:12",
+  "narrative": "Inventory levels, prep planning, and supplier purchase orders.",
+  "onScreenText": "Stock, prep, and supplier orders",
+  "claimNotes": null,
+  "inPoint": 1,
+  "outPoint": 11,
+  "screenshots": [
+    "screenshots/inventory/34-inventory-dashboard.png",
+    "screenshots/purchasing/33-purchase-order-details.png"
+  ],
+  "recordings": [
+    "recordings/08-purchasing-and-inventory.mp4",
+    "recordings/07-preparation-planning.mp4"
+  ],
+  "alternateRecordings": []
+}

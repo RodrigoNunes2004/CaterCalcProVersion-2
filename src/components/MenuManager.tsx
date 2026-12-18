@@ -30,6 +30,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/hooks/use-toast";
+import { opsCategoryBadge, opsPrimaryButton } from "@/lib/operationsUi";
 import {
   Plus,
   Edit,
@@ -43,7 +44,15 @@ import {
   Filter,
   Eye,
   Copy,
+  TrendingUp,
 } from "lucide-react";
+import {
+  formatMinutesTotal,
+  formatMoneyNz,
+  formatPercent,
+  formatServings,
+  parseFiniteNumber,
+} from "@/lib/numericDisplay";
 
 interface Menu {
   id: string;
@@ -69,7 +78,21 @@ interface Recipe {
   prepTime: number;
   cookTime: number;
   totalCost: number;
-  costPerServing: number;
+  costPerServing: number | null;
+}
+
+interface MenuPricingInsight {
+  referenceEventName: string;
+  guestCount: number;
+  scaledEventFoodCost: number;
+  scaledCostPerGuest: number;
+  revenueExGst: number;
+  revenuePerGuestExGst: number;
+  revenueBasis: "issued_quote" | "food_cost_budget_target";
+  foodCostPercent: number;
+  grossMarginPercent: number;
+  grossMarginExGst: number;
+  note: string;
 }
 
 interface MenuFormData {
@@ -105,6 +128,8 @@ export default function MenuManager({
   const [selectedMenu, setSelectedMenu] = useState<Menu | null>(null);
   const [viewingMenu, setViewingMenu] = useState<Menu | null>(null);
   const [viewingMenuRecipes, setViewingMenuRecipes] = useState<Recipe[]>([]);
+  const [viewingMenuInsight, setViewingMenuInsight] =
+    useState<MenuPricingInsight | null>(null);
   const [selectedRecipes, setSelectedRecipes] = useState<string[]>([]);
   const [recipeSearchTerm, setRecipeSearchTerm] = useState("");
   const [formData, setFormData] = useState<MenuFormData>({
@@ -288,13 +313,20 @@ export default function MenuManager({
   const handleView = async (menu: Menu) => {
     setViewingMenu(menu);
     setViewingMenuRecipes([]);
+    setViewingMenuInsight(null);
 
-    // Load recipes for this menu
     try {
       const response = await fetch(`/api/menus/${menu.id}`);
       if (response.ok) {
-        const menuWithRecipes = await response.json();
-        setViewingMenuRecipes(menuWithRecipes.recipes || []);
+        const enriched = await response.json();
+        setViewingMenu({
+          ...menu,
+          totalCost: parseFiniteNumber(enriched.totalCost, 0) ?? 0,
+          avgPrepTime: parseFiniteNumber(enriched.avgPrepTime, 0) ?? 0,
+          totalRecipes: enriched.totalRecipes ?? menu.totalRecipes,
+        });
+        setViewingMenuRecipes(enriched.recipes || []);
+        setViewingMenuInsight(enriched.pricingInsight || null);
       }
     } catch (error) {
       console.error("Error loading menu recipes:", error);
@@ -311,20 +343,7 @@ export default function MenuManager({
     );
   };
 
-  const getCategoryColor = (category: string) => {
-    const colors = {
-      buffet: "bg-orange-100 text-orange-800",
-      "morning-tea": "bg-blue-100 text-blue-800",
-      canapes: "bg-purple-100 text-purple-800",
-      corporate: "bg-green-100 text-green-800",
-      wedding: "bg-pink-100 text-pink-800",
-      "afternoon-tea": "bg-indigo-100 text-indigo-800",
-      custom: "bg-gray-100 text-gray-800",
-    };
-    return (
-      colors[category as keyof typeof colors] || "bg-gray-100 text-gray-800"
-    );
-  };
+  const getCategoryColor = (_category: string) => opsCategoryBadge;
 
   const filteredRecipes = Array.isArray(availableRecipes?.recipes)
     ? availableRecipes.recipes.filter(
@@ -340,13 +359,13 @@ export default function MenuManager({
         {[...Array(6)].map((_, i) => (
           <Card key={i} className="animate-pulse">
             <CardHeader>
-              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-              <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+              <div className="h-4 bg-muted rounded w-3/4"></div>
+              <div className="h-3 bg-muted rounded w-1/2"></div>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <div className="h-3 bg-gray-200 rounded"></div>
-                <div className="h-3 bg-gray-200 rounded w-2/3"></div>
+                <div className="h-3 bg-muted rounded"></div>
+                <div className="h-3 bg-muted rounded w-2/3"></div>
               </div>
             </CardContent>
           </Card>
@@ -360,12 +379,12 @@ export default function MenuManager({
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Menu Management</h2>
-          <p className="text-gray-600">Create and manage your catering menus</p>
+          <h2 className="text-2xl font-bold text-foreground">Menu Management</h2>
+          <p className="text-muted-foreground">Create and manage your catering menus</p>
         </div>
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700">
+            <Button className={opsPrimaryButton}>
               <Plus className="h-4 w-4 mr-2" />
               New Menu
             </Button>
@@ -446,14 +465,14 @@ export default function MenuManager({
               {/* Recipe Selection */}
               <div>
                 <Label className="text-lg font-semibold">Select Recipes</Label>
-                <p className="text-sm text-gray-600 mb-4">
+                <p className="text-sm text-muted-foreground mb-4">
                   Choose recipes to include in this menu. Selected:{" "}
                   {selectedRecipes.length}
                 </p>
 
                 <div className="mb-4">
                   <div className="relative">
-                    <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Search recipes..."
                       value={recipeSearchTerm}
@@ -465,11 +484,11 @@ export default function MenuManager({
 
                 <div className="max-h-64 overflow-y-auto border rounded-lg">
                   {recipesLoading ? (
-                    <div className="p-4 text-center text-gray-500">
+                    <div className="p-4 text-center text-muted-foreground">
                       Loading recipes...
                     </div>
                   ) : filteredRecipes.length === 0 ? (
-                    <div className="p-4 text-center text-gray-500">
+                    <div className="p-4 text-center text-muted-foreground">
                       No recipes found
                     </div>
                   ) : (
@@ -479,8 +498,8 @@ export default function MenuManager({
                           key={recipe.id}
                           className={`flex items-center space-x-3 p-3 rounded-lg transition-colors ${
                             selectedRecipes.includes(recipe.id)
-                              ? "bg-orange-50 border-orange-200"
-                              : "hover:bg-gray-50"
+                              ? "bg-muted border-border"
+                              : "hover:bg-muted/60"
                           }`}
                         >
                           <Checkbox
@@ -498,7 +517,7 @@ export default function MenuManager({
                                 {recipe.category}
                               </Badge>
                             </div>
-                            <div className="flex items-center space-x-4 text-sm text-gray-600 mt-1">
+                            <div className="flex items-center space-x-4 text-sm text-muted-foreground mt-1">
                               <span className="flex items-center space-x-1">
                                 <Users className="h-3 w-3" />
                                 <span>{recipe.servings}</span>
@@ -583,7 +602,7 @@ export default function MenuManager({
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                  <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
                     <div className="flex items-center space-x-1">
                       <ChefHat className="h-4 w-4" />
                       <span>{menu.totalRecipes} recipes</span>
@@ -595,12 +614,7 @@ export default function MenuManager({
                     <div className="flex items-center space-x-1 col-span-2">
                       <DollarSign className="h-4 w-4" />
                       <span>
-                        Total cost: $
-                        {typeof menu.totalCost === "number"
-                          ? menu.totalCost.toFixed(2)
-                          : typeof menu.totalCost === "string"
-                          ? parseFloat(menu.totalCost).toFixed(2)
-                          : "0.00"}
+                        Total cost: {formatMoneyNz(menu.totalCost)}
                       </span>
                     </div>
                   </div>
@@ -668,7 +682,7 @@ export default function MenuManager({
                     <CardDescription className="mb-3">
                       {menu.description || "No description provided"}
                     </CardDescription>
-                    <div className="flex items-center space-x-6 text-sm text-gray-600">
+                    <div className="flex items-center space-x-6 text-sm text-muted-foreground">
                       <div className="flex items-center space-x-1">
                         <ChefHat className="h-4 w-4" />
                         <span>{menu.totalRecipes} recipes</span>
@@ -680,12 +694,7 @@ export default function MenuManager({
                       <div className="flex items-center space-x-1">
                         <DollarSign className="h-4 w-4" />
                         <span>
-                          Total cost: $
-                          {typeof menu.totalCost === "number"
-                            ? menu.totalCost.toFixed(2)
-                            : typeof menu.totalCost === "string"
-                            ? parseFloat(menu.totalCost).toFixed(2)
-                            : "0.00"}
+                          Total cost: {formatMoneyNz(menu.totalCost)}
                         </span>
                       </div>
                     </div>
@@ -733,11 +742,11 @@ export default function MenuManager({
 
       {menusData?.menus?.length === 0 && (
         <div className="text-center py-12">
-          <Menu className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <Menu className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">
             No menus found
           </h3>
-          <p className="text-gray-600 mb-4">
+          <p className="text-muted-foreground mb-4">
             {searchTerm
               ? "Try adjusting your search terms"
               : "Get started by creating your first menu"}
@@ -826,14 +835,14 @@ export default function MenuManager({
             {/* Recipe Selection for Edit */}
             <div>
               <Label className="text-lg font-semibold">Select Recipes</Label>
-              <p className="text-sm text-gray-600 mb-4">
+              <p className="text-sm text-muted-foreground mb-4">
                 Choose recipes to include in this menu. Selected:{" "}
                 {selectedRecipes.length}
               </p>
 
               <div className="mb-4">
                 <div className="relative">
-                  <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search recipes..."
                     value={recipeSearchTerm}
@@ -845,11 +854,11 @@ export default function MenuManager({
 
               <div className="max-h-64 overflow-y-auto border rounded-lg">
                 {recipesLoading ? (
-                  <div className="p-4 text-center text-gray-500">
+                  <div className="p-4 text-center text-muted-foreground">
                     Loading recipes...
                   </div>
                 ) : filteredRecipes.length === 0 ? (
-                  <div className="p-4 text-center text-gray-500">
+                  <div className="p-4 text-center text-muted-foreground">
                     No recipes found
                   </div>
                 ) : (
@@ -859,8 +868,8 @@ export default function MenuManager({
                         key={recipe.id}
                         className={`flex items-center space-x-3 p-3 rounded-lg transition-colors ${
                           selectedRecipes.includes(recipe.id)
-                            ? "bg-orange-50 border-orange-200"
-                            : "hover:bg-gray-50"
+                            ? "bg-muted border-border"
+                            : "hover:bg-muted/60"
                         }`}
                       >
                         <Checkbox
@@ -878,7 +887,7 @@ export default function MenuManager({
                               {recipe.category}
                             </Badge>
                           </div>
-                          <div className="flex items-center space-x-4 text-sm text-gray-600 mt-1">
+                          <div className="flex items-center space-x-4 text-sm text-muted-foreground mt-1">
                             <span className="flex items-center space-x-1">
                               <Users className="h-3 w-3" />
                               <span>{recipe.servings}</span>
@@ -994,17 +1003,72 @@ export default function MenuManager({
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">
-                      $
-                      {typeof viewingMenu.totalCost === "number"
-                        ? viewingMenu.totalCost.toFixed(2)
-                        : typeof viewingMenu.totalCost === "string"
-                        ? parseFloat(viewingMenu.totalCost).toFixed(2)
-                        : "0.00"}
+                      {formatMoneyNz(viewingMenu.totalCost)}
                     </div>
-                    <p className="text-xs text-muted-foreground">Base cost</p>
+                    <p className="text-xs text-muted-foreground">
+                      Menu batch cost (sum of recipe default yields — not event scale)
+                    </p>
                   </CardContent>
                 </Card>
               </div>
+
+              {viewingMenuInsight && (
+                <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium flex items-center">
+                      <TrendingUp className="h-4 w-4 mr-2 text-emerald-700" />
+                      Pricing insight ({viewingMenuInsight.referenceEventName})
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      {viewingMenuInsight.guestCount} guests · scaled food{" "}
+                      {formatMoneyNz(viewingMenuInsight.scaledEventFoodCost)} (
+                      {formatMoneyNz(viewingMenuInsight.scaledCostPerGuest)}/guest) · revenue ex
+                      GST{" "}
+                      {viewingMenuInsight.revenueBasis === "issued_quote"
+                        ? "from issued quote"
+                        : "from budget target"}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                    <div>
+                      <p className="text-muted-foreground">Quoted revenue (ex GST)</p>
+                      <p className="text-lg font-semibold">
+                        {formatMoneyNz(viewingMenuInsight.revenueExGst)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatMoneyNz(viewingMenuInsight.revenuePerGuestExGst)} / guest
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Scaled event food cost</p>
+                      <p className="text-lg font-semibold">
+                        {formatMoneyNz(viewingMenuInsight.scaledEventFoodCost)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Food cost %</p>
+                      <p className="text-lg font-semibold">
+                        {formatPercent(viewingMenuInsight.foodCostPercent)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Gross margin %</p>
+                      <p className="text-lg font-semibold">
+                        {formatPercent(viewingMenuInsight.grossMarginPercent)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Gross margin (ex GST)</p>
+                      <p className="text-lg font-semibold">
+                        {formatMoneyNz(viewingMenuInsight.grossMarginExGst)}
+                      </p>
+                    </div>
+                    <p className="text-xs text-muted-foreground sm:col-span-3">
+                      {viewingMenuInsight.note}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Menu Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1103,31 +1167,31 @@ export default function MenuManager({
                         >
                           <div className="flex-1">
                             <h4 className="font-medium">{recipe.name}</h4>
-                            <p className="text-sm text-gray-600 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                               {recipe.description}
                             </p>
-                            <div className="flex items-center space-x-4 text-sm text-gray-500 mt-2">
+                            <div className="flex items-center space-x-4 text-sm text-muted-foreground mt-2">
                               <span className="flex items-center space-x-1">
                                 <Users className="h-3 w-3" />
-                                <span>{recipe.servings} servings</span>
+                                <span>
+                                  {formatServings(recipe.servings)} servings
+                                </span>
                               </span>
                               <span className="flex items-center space-x-1">
                                 <Clock className="h-3 w-3" />
                                 <span>
-                                  {recipe.prepTime + recipe.cookTime}m
+                                  {formatMinutesTotal(
+                                    recipe.prepTime,
+                                    recipe.cookTime
+                                  )}
                                 </span>
                               </span>
                               <span className="flex items-center space-x-1">
                                 <DollarSign className="h-3 w-3" />
                                 <span>
-                                  $
-                                  {typeof recipe.costPerServing === "number"
-                                    ? recipe.costPerServing.toFixed(2)
-                                    : typeof recipe.costPerServing === "string"
-                                    ? parseFloat(recipe.costPerServing).toFixed(
-                                        2
-                                      )
-                                    : "0.00"}
+                                  {formatMoneyNz(recipe.costPerServing, {
+                                    missing: "—",
+                                  })}
                                   /serving
                                 </span>
                               </span>

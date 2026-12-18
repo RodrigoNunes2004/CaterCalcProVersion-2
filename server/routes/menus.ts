@@ -2,30 +2,40 @@ import { Router } from "express";
 import { storage } from "../storage.js";
 import { authMiddleware, type AuthRequest } from "../middleware/auth.js";
 import { requireBillingAccess } from "../middleware/billing.js";
-import { calculateRecipeCost } from "../services/pricingEngine.js";
+import {
+  computeMenuAggregateTotals,
+  enrichMenuResponse,
+} from "../services/menuCosting.js";
+import { assertAiRecipeOperationalWithCosting } from "../lib/aiRecipeOperational.js";
 
 const router = Router();
 router.use(authMiddleware, requireBillingAccess);
 
-async function computeMenuTotals(recipeIds: string[], organizationId: string) {
-  let totalCost = 0;
-  let avgPrepTime = 0;
-  let countedRecipes = 0;
-
+async function assertMenuRecipesOperational(recipeIds: string[], organizationId: string) {
   for (const recipeId of recipeIds) {
     const recipe = await storage.getRecipe(recipeId, organizationId);
-    if (!recipe) continue;
-    countedRecipes += 1;
-    avgPrepTime += Number(recipe.prepTime || 0) + Number(recipe.cookTime || 0);
-
-    const cost = await calculateRecipeCost(recipeId, null, organizationId);
-    totalCost += Number(cost?.totalCost || 0);
+    if (!recipe) {
+      throw new Error(`Recipe not found: ${recipeId}`);
+    }
+    await assertAiRecipeOperationalWithCosting({
+      recipe: { ...recipe, id: recipeId },
+      organizationId,
+    });
   }
+}
 
-  return {
-    totalCost: Math.round(totalCost * 100) / 100,
-    avgPrepTime: countedRecipes > 0 ? Math.round(avgPrepTime / countedRecipes) : 0,
-  };
+async function attachMenuListTotals(menus: any[], organizationId: string) {
+  return Promise.all(
+    menus.map(async (menu) => {
+      const recipeIds = await storage.getMenuRecipeIds(String(menu.id), organizationId);
+      const totals = await computeMenuAggregateTotals(recipeIds, organizationId);
+      return {
+        ...menu,
+        totalCost: totals.totalCost,
+        avgPrepTime: totals.avgPrepTime,
+      };
+    })
+  );
 }
 
 // Get all menus with search functionality
@@ -45,7 +55,8 @@ router.get("/menus", async (req: AuthRequest, res) => {
       limit,
     });
 
-    res.json(result);
+    const menus = await attachMenuListTotals(result.menus || [], orgId);
+    res.json({ ...result, menus });
   } catch (error) {
     console.error("Error fetching menus:", error);
     res.status(500).json({ error: "Failed to fetch menus" });
@@ -67,7 +78,7 @@ router.post("/menus", async (req: AuthRequest, res) => {
 
     if (recipeIds && recipeIds.length > 0) {
       try {
-        const totals = await computeMenuTotals(recipeIds, orgId);
+        const totals = await computeMenuAggregateTotals(recipeIds, orgId);
         totalCost = totals.totalCost;
         avgPrepTime = totals.avgPrepTime;
       } catch (error) {
@@ -88,6 +99,7 @@ router.post("/menus", async (req: AuthRequest, res) => {
 
     // Add recipes to menu if provided
     if (recipeIds && recipeIds.length > 0) {
+      await assertMenuRecipesOperational(recipeIds, orgId);
       for (let i = 0; i < recipeIds.length; i++) {
         await storage.addRecipeToMenu({
           menuId: newMenu.id,
@@ -126,7 +138,7 @@ router.put("/menus/:id", async (req: AuthRequest, res) => {
 
     if (recipeIds && recipeIds.length > 0) {
       try {
-        const totals = await computeMenuTotals(recipeIds, orgId);
+        const totals = await computeMenuAggregateTotals(recipeIds, orgId);
         totalCost = totals.totalCost;
         avgPrepTime = totals.avgPrepTime;
       } catch (error) {
@@ -155,6 +167,7 @@ router.put("/menus/:id", async (req: AuthRequest, res) => {
         await storage.removeRecipeFromMenu(id, existingRecipe.recipeId);
       }
 
+      await assertMenuRecipesOperational(recipeIds, orgId);
       // Add new recipes
       for (let i = 0; i < recipeIds.length; i++) {
         await storage.addRecipeToMenu({
@@ -201,8 +214,19 @@ router.get("/menus/:id", async (req: AuthRequest, res) => {
       return res.status(404).json({ error: "Menu not found" });
     }
 
-    console.log("Menu with recipes:", menu);
-    res.json(menu);
+    const enriched = await enrichMenuResponse(menu as Record<string, unknown>, orgId);
+
+    try {
+      await storage.updateMenu(id, orgId, {
+        totalCost: String(enriched.totalCost),
+        avgPrepTime: enriched.avgPrepTime,
+        totalRecipes: enriched.totalRecipes,
+      });
+    } catch (persistError) {
+      console.warn("Menu totals persist skipped:", persistError);
+    }
+
+    res.json(enriched);
   } catch (error) {
     console.error("Error fetching menu details:", error);
     res.status(500).json({ error: "Failed to fetch menu details" });

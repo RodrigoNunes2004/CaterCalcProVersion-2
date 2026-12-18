@@ -240,14 +240,14 @@ router.post("/enterprise/apply-invoice", authMiddleware, async (req: AuthRequest
         createdCount++;
       }
 
-      // Check inventory record
+      // Match inventory by product name (schema has no ingredientId FK)
       const existingInv = await db
         .select()
         .from(inventory)
         .where(
           and(
             eq(inventory.organizationId, orgId),
-            eq(inventory.ingredientId, targetIngredientId)
+            sql`LOWER(${inventory.name}) = LOWER(${cleanName})`
           )
         )
         .limit(1);
@@ -258,19 +258,20 @@ router.post("/enterprise/apply-invoice", authMiddleware, async (req: AuthRequest
           .update(inventory)
           .set({
             currentStock: newStock.toString(),
-            unitCost: unitCost.toFixed(2),
+            pricePerUnit: unitCost.toFixed(2),
             updatedAt: new Date(),
           })
           .where(eq(inventory.id, existingInv[0].id));
       } else {
         await db.insert(inventory).values({
           organizationId: orgId,
-          ingredientId: targetIngredientId,
+          name: cleanName,
           currentStock: qty.toString(),
-          parLevel: (qty * 1.5).toFixed(1),
-          unitCost: unitCost.toFixed(2),
+          minimumStock: (qty * 1.5).toFixed(1),
+          pricePerUnit: unitCost.toFixed(2),
           unit,
-        } as any);
+          category,
+        });
       }
     }
 
@@ -295,18 +296,17 @@ router.get("/enterprise/purchase-orders/suggestions", authMiddleware, async (req
       .select({
         invId: inventory.id,
         currentStock: inventory.currentStock,
-        parLevel: inventory.parLevel,
-        unitCost: inventory.unitCost,
+        parLevel: inventory.minimumStock,
+        unitCost: inventory.pricePerUnit,
         unit: inventory.unit,
-        ingredientId: ingredients.id,
-        ingredientName: ingredients.name,
-        category: ingredients.category,
+        inventoryName: inventory.name,
+        category: inventory.category,
+        supplier: inventory.supplier,
       })
       .from(inventory)
-      .innerJoin(ingredients, eq(inventory.ingredientId, ingredients.id))
       .where(eq(inventory.organizationId, orgId));
 
-    // Identify low stock below par
+    // Identify low stock below par (minimumStock)
     const reorderItems = stockItems
       .filter((item) => {
         const cur = Number(item.currentStock) || 0;
@@ -320,14 +320,16 @@ router.get("/enterprise/purchase-orders/suggestions", authMiddleware, async (req
         const unitCost = Number(item.unitCost) || 5.0;
         const estTotal = orderQty * unitCost;
 
-        let supplier = "Bidfood NZ";
-        if (item.category === "produce") supplier = "Gilmours Produce";
-        else if (item.category === "dry_goods" || item.category === "bakery") supplier = "Sysco Direct";
-        else if (item.category === "beverage") supplier = "Hospitality Liquor Co";
+        let supplier = item.supplier || "Bidfood NZ";
+        if (!item.supplier) {
+          if (item.category === "produce") supplier = "Gilmours Produce";
+          else if (item.category === "dry_goods" || item.category === "bakery") supplier = "Sysco Direct";
+          else if (item.category === "beverage") supplier = "Hospitality Liquor Co";
+        }
 
         return {
           id: item.invId,
-          name: item.ingredientName,
+          name: item.inventoryName,
           category: item.category,
           currentStock: cur,
           parLevel: par,
@@ -406,11 +408,10 @@ router.post("/enterprise/pos/simulate-sale", authMiddleware, async (req: AuthReq
       const match = await db
         .select({ invId: inventory.id, cur: inventory.currentStock })
         .from(inventory)
-        .innerJoin(ingredients, eq(inventory.ingredientId, ingredients.id))
         .where(
           and(
             eq(inventory.organizationId, orgId),
-            sql`LOWER(${ingredients.name}) LIKE LOWER(${'%' + d.ingredient + '%'})`
+            sql`LOWER(${inventory.name}) LIKE LOWER(${'%' + d.ingredient + '%'})`
           )
         )
         .limit(1);

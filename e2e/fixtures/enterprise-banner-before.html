@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Enterprise banner BEFORE (poor contrast)</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; background: #0c0a09; }
+      #banner {
+        margin: 24px;
+        padding: 32px;
+        border-radius: 16px;
+        border: 1px solid rgba(234, 88, 12, 0.3);
+        /* Approximate prior Tailwind: from-orange-950/40 via-stone-900/60 to-background */
+        background: linear-gradient(
+          to right,
+          rgba(67, 20, 7, 0.4),
+          rgba(28, 25, 23, 0.6),
+          #0c0a09
+        );
+      }
+      #badge {
+        display: inline-flex;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(234, 88, 12, 0.2);
+        color: #fb923c;
+        border: 1px solid rgba(249, 115, 22, 0.3);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      #heading { color: #fafaf9; font-size: 32px; font-weight: 900; margin: 8px 0; }
+      #description { color: #a1a1aa; font-size: 16px; max-width: 42rem; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="banner">
+      <div id="badge">Enterprise Operations Hub</div>
+      <h1 id="heading">Automated Kitchen Operating System</h1>
+      <p id="description">
+        Eliminate manual supplier typing with AI invoice scanning, auto-dispatch POs when
+        par falls low, deplete stock live with POS registers, and reconcile directly to
+        Xero/QuickBooks.
+      </p>
+    </div>
+  </body>
+</html>

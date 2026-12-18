@@ -49,6 +49,7 @@ import EventPaymentsDialog from "@/components/EventPaymentsDialog";
 import XeroExportDialog from "@/components/XeroExportDialog";
 import EventProposalDialog from "@/components/EventProposalDialog";
 import { DEFAULT_GUEST_COUNT } from "@/lib/constants";
+import { opsIcon, opsPrimaryButton } from "@/lib/operationsUi";
 import { usePlanAccess } from "@/hooks/usePlanAccess";
 
 interface EventType {
@@ -69,7 +70,7 @@ const EVENT_TYPES: EventType[] = [
     name: "Buffet Events",
     description:
       "Large-scale buffet catering for corporate events, conferences, and celebrations",
-    icon: <Utensils className="h-6 w-6" />,
+    icon: <Utensils className="h-5 w-5" aria-hidden />,
     avgGuests: "50-200",
     duration: "2-4 hours",
     avgCost: "$15-25/person",
@@ -81,7 +82,7 @@ const EVENT_TYPES: EventType[] = [
     name: "Morning Tea",
     description:
       "Light refreshments, pastries, and beverages for morning meetings and events",
-    icon: <Coffee className="h-6 w-6" />,
+    icon: <Coffee className="h-5 w-5" aria-hidden />,
     avgGuests: "10-50",
     duration: "1-2 hours",
     avgCost: "$8-15/person",
@@ -93,7 +94,7 @@ const EVENT_TYPES: EventType[] = [
     name: "Canapés & Cocktails",
     description:
       "Elegant finger foods and appetizers for cocktail parties and receptions",
-    icon: <Wine className="h-6 w-6" />,
+    icon: <Wine className="h-5 w-5" aria-hidden />,
     avgGuests: "30-100",
     duration: "2-3 hours",
     avgCost: "$12-20/person",
@@ -105,7 +106,7 @@ const EVENT_TYPES: EventType[] = [
     name: "Corporate Lunches",
     description:
       "Professional catering for business meetings, seminars, and corporate events",
-    icon: <Users className="h-6 w-6" />,
+    icon: <Users className="h-5 w-5" aria-hidden />,
     avgGuests: "20-100",
     duration: "1-2 hours",
     avgCost: "$18-30/person",
@@ -117,7 +118,7 @@ const EVENT_TYPES: EventType[] = [
     name: "Wedding Receptions",
     description:
       "Full-service wedding catering with multiple courses and special dietary options",
-    icon: <Cake className="h-6 w-6" />,
+    icon: <Cake className="h-5 w-5" aria-hidden />,
     avgGuests: "80-300",
     duration: "4-6 hours",
     avgCost: "$35-65/person",
@@ -129,7 +130,7 @@ const EVENT_TYPES: EventType[] = [
     name: "Afternoon Tea",
     description:
       "Traditional afternoon tea service with scones, sandwiches, and pastries",
-    icon: <Coffee className="h-6 w-6" />,
+    icon: <Coffee className="h-5 w-5" aria-hidden />,
     avgGuests: "15-40",
     duration: "2-3 hours",
     avgCost: "$20-35/person",
@@ -515,32 +516,9 @@ export default function EventsPage() {
     }
   };
 
-  const getColorClasses = (color: string) => {
-    const colorMap = {
-      orange: "border-orange-200 hover:border-orange-300",
-      blue: "border-blue-200 hover:border-blue-300",
-      purple: "border-purple-200 hover:border-purple-300",
-      green: "border-green-200 hover:border-green-300",
-      pink: "border-pink-200 hover:border-pink-300",
-      indigo: "border-indigo-200 hover:border-indigo-300",
-    };
-    return (
-      colorMap[color as keyof typeof colorMap] ||
-      "border-gray-200 hover:border-gray-300"
-    );
-  };
+  const getColorClasses = (_color: string) => "border-border";
 
-  const getIconColorClasses = (color: string) => {
-    const colorMap = {
-      orange: "text-orange-600",
-      blue: "text-blue-600",
-      purple: "text-purple-600",
-      green: "text-green-600",
-      pink: "text-pink-600",
-      indigo: "text-indigo-600",
-    };
-    return colorMap[color as keyof typeof colorMap] || "text-gray-600";
-  };
+  const getIconColorClasses = (_color: string) => "text-foreground";
 
   return (
     <div className="bg-background">
@@ -557,7 +535,7 @@ export default function EventsPage() {
             </p>
           </div>
           <Button
-            className="bg-orange-600 hover:bg-orange-700 shrink-0"
+            className={`${opsPrimaryButton} shrink-0`}
             onClick={handleCreateNewEvent}
           >
             <Plus className="h-4 w-4 mr-2" />
@@ -576,7 +554,7 @@ export default function EventsPage() {
             {/* Popular Event Types */}
             <div>
               <div className="flex items-center space-x-2 mb-4">
-                <Star className="h-5 w-5 text-yellow-500" />
+                <Star className={opsIcon} aria-hidden />
                 <h3 className="text-xl font-semibold text-foreground">
                   Popular Event Types
                 </h3>
@@ -593,9 +571,7 @@ export default function EventsPage() {
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between">
                         <div
-                          className={`p-2 rounded-lg bg-muted ${getIconColorClasses(
-                            eventType.color
-                          )}`}
+                          className={getIconColorClasses(eventType.color)}
                         >
                           {eventType.icon}
                         </div>
@@ -613,7 +589,7 @@ export default function EventsPage() {
                     <CardContent>
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
-                          <div className="flex items-center space-x-1 text-gray-600">
+                          <div className="flex items-center space-x-1 text-foreground">
                             <Users className="h-3 w-3" />
                             <span>Guests</span>
                           </div>
@@ -622,7 +598,7 @@ export default function EventsPage() {
                           </div>
                         </div>
                         <div>
-                          <div className="flex items-center space-x-1 text-gray-600">
+                          <div className="flex items-center space-x-1 text-foreground">
                             <Clock className="h-3 w-3" />
                             <span>Duration</span>
                           </div>
@@ -631,7 +607,7 @@ export default function EventsPage() {
                           </div>
                         </div>
                         <div className="col-span-2">
-                          <div className="flex items-center space-x-1 text-gray-600">
+                          <div className="flex items-center space-x-1 text-foreground">
                             <DollarSign className="h-3 w-3" />
                             <span>Average Cost</span>
                           </div>
@@ -674,9 +650,7 @@ export default function EventsPage() {
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between">
                         <div
-                          className={`p-2 rounded-lg bg-muted ${getIconColorClasses(
-                            eventType.color
-                          )}`}
+                          className={getIconColorClasses(eventType.color)}
                         >
                           {eventType.icon}
                         </div>
@@ -696,7 +670,7 @@ export default function EventsPage() {
                     <CardContent>
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
-                          <div className="flex items-center space-x-1 text-gray-600">
+                          <div className="flex items-center space-x-1 text-foreground">
                             <Users className="h-3 w-3" />
                             <span>Guests</span>
                           </div>
@@ -705,7 +679,7 @@ export default function EventsPage() {
                           </div>
                         </div>
                         <div>
-                          <div className="flex items-center space-x-1 text-gray-600">
+                          <div className="flex items-center space-x-1 text-foreground">
                             <Clock className="h-3 w-3" />
                             <span>Duration</span>
                           </div>
@@ -714,7 +688,7 @@ export default function EventsPage() {
                           </div>
                         </div>
                         <div className="col-span-2">
-                          <div className="flex items-center space-x-1 text-gray-600">
+                          <div className="flex items-center space-x-1 text-foreground">
                             <DollarSign className="h-3 w-3" />
                             <span>Average Cost</span>
                           </div>
@@ -747,7 +721,7 @@ export default function EventsPage() {
                 Recent Events
               </h3>
               <Button
-                className="bg-orange-600 hover:bg-orange-700"
+                className={opsPrimaryButton}
                 onClick={handleCreateNewEvent}
               >
                 <Plus className="h-4 w-4 mr-2" />
@@ -758,7 +732,7 @@ export default function EventsPage() {
             {loading ? (
               <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto"></div>
-                <p className="mt-2 text-gray-600">Loading events...</p>
+                <p className="mt-2 text-muted-foreground">Loading events...</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -793,25 +767,25 @@ export default function EventsPage() {
                     <CardContent>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Date:</span>
+                          <span className="text-foreground">Date:</span>
                           <span className="font-medium">
                             {new Date(event.eventDate).toLocaleDateString()}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Guests:</span>
+                          <span className="text-foreground">Guests:</span>
                           <span className="font-medium">
                             {event.guestCount}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Venue:</span>
+                          <span className="text-foreground">Venue:</span>
                           <span className="font-medium">
                             {event.venue || "TBD"}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Cost coverage:</span>
+                          <span className="text-foreground">Cost coverage:</span>
                           <span className="font-medium">
                             {event.budgetPercentage}%
                           </span>
@@ -819,25 +793,25 @@ export default function EventsPage() {
                         {pricing && (
                           <>
                             <div className="flex justify-between">
-                              <span className="text-gray-600">Total cost:</span>
+                              <span className="text-foreground">Total cost:</span>
                               <span className="font-medium">
                                 {formatMoney(pricing.totalCost)}
                               </span>
                             </div>
                             <div className="flex justify-between">
-                              <span className="text-gray-600">Target price:</span>
+                              <span className="text-foreground">Target price:</span>
                               <span className="font-medium">
                                 {formatMoney(pricing.targetPrice)}
                               </span>
                             </div>
                             <div className="flex justify-between">
-                              <span className="text-gray-600">Price per guest:</span>
+                              <span className="text-foreground">Price per guest:</span>
                               <span className="font-medium">
                                 {formatMoney(pricing.targetPricePerGuest)}
                               </span>
                             </div>
                             <div className="flex justify-between">
-                              <span className="text-gray-600">Profit:</span>
+                              <span className="text-foreground">Profit:</span>
                               <span className="font-medium">
                                 {formatMoney(pricing.profitAmount)} (
                                 {pricing.profitPercentage.toFixed(1)}%)
@@ -914,15 +888,15 @@ export default function EventsPage() {
             {!loading && events.length === 0 && (
               <Card>
                 <CardContent className="text-center py-12">
-                  <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  <Calendar className="h-12 w-12 text-foreground mx-auto mb-4" aria-hidden />
+                  <h3 className="text-lg font-medium text-foreground mb-2">
                     No events yet
                   </h3>
-                  <p className="text-gray-600 mb-4">
+                  <p className="text-muted-foreground mb-4">
                     Start planning your first event to see it here.
                   </p>
                   <Button
-                    className="bg-orange-600 hover:bg-orange-700"
+                    className={opsPrimaryButton}
                     onClick={handleCreateNewEvent}
                   >
                     <Plus className="h-4 w-4 mr-2" />
@@ -934,7 +908,7 @@ export default function EventsPage() {
           </TabsContent>
 
           <TabsContent value="prep-guides" className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-xl font-semibold text-foreground">
                   Chef Preparation Guides
@@ -943,15 +917,16 @@ export default function EventsPage() {
                   Detailed prep lists and cooking guides for each event type
                 </p>
               </div>
-              <div className="flex items-center space-x-2">
-                <BookOpen className="h-5 w-5 text-orange-600" />
-                <span className="text-sm text-gray-600">
+              <div className="flex flex-wrap items-center gap-2">
+                <BookOpen className={opsIcon} aria-hidden />
+                <label htmlFor="prep-guide-event-type" className="text-sm text-foreground">
                   Select event type:
-                </span>
+                </label>
                 <select
+                  id="prep-guide-event-type"
                   value={selectedPrepGuide}
                   onChange={(e) => setSelectedPrepGuide(e.target.value)}
-                  className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="px-3 py-1 border border-border rounded-md text-sm bg-background text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {EVENT_TYPES.map((eventType) => (
                     <option key={eventType.id} value={eventType.id}>
@@ -1131,7 +1106,7 @@ export default function EventsPage() {
               </Button>
               <Button
                 type="submit"
-                className="bg-orange-600 hover:bg-orange-700"
+                className={opsPrimaryButton}
               >
                 Create Event
               </Button>
@@ -1186,32 +1161,32 @@ export default function EventsPage() {
               </p>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
                 <div className="rounded-md border p-3">
-                  <p className="text-muted-foreground">Total Cost</p>
+                  <p className="text-foreground">Total Cost</p>
                   <p className="font-semibold">
                     {formatMoney(eventPricing[selectedPricingEventId].totalCost)}
                   </p>
                 </div>
                 <div className="rounded-md border p-3">
-                  <p className="text-muted-foreground">Target Price</p>
+                  <p className="text-foreground">Target Price</p>
                   <p className="font-semibold">
                     {formatMoney(eventPricing[selectedPricingEventId].targetPrice)}
                   </p>
                 </div>
                 <div className="rounded-md border p-3">
-                  <p className="text-muted-foreground">Profit</p>
+                  <p className="text-foreground">Profit</p>
                   <p className="font-semibold">
                     {formatMoney(eventPricing[selectedPricingEventId].profitAmount)} (
                     {eventPricing[selectedPricingEventId].profitPercentage.toFixed(1)}%)
                   </p>
                 </div>
                 <div className="rounded-md border p-3">
-                  <p className="text-muted-foreground">Cost / Guest</p>
+                  <p className="text-foreground">Cost / Guest</p>
                   <p className="font-semibold">
                     {formatMoney(eventPricing[selectedPricingEventId].costPerGuest)}
                   </p>
                 </div>
                 <div className="rounded-md border p-3">
-                  <p className="text-muted-foreground">Target / Guest</p>
+                  <p className="text-foreground">Target / Guest</p>
                   <p className="font-semibold">
                     {formatMoney(
                       eventPricing[selectedPricingEventId].targetPricePerGuest
@@ -1219,7 +1194,7 @@ export default function EventsPage() {
                   </p>
                 </div>
                 <div className="rounded-md border p-3">
-                  <p className="text-muted-foreground">Cost Coverage</p>
+                  <p className="text-foreground">Cost Coverage</p>
                   <p className="font-semibold">
                     {eventPricing[selectedPricingEventId].costCoveragePercentage.toFixed(
                       1

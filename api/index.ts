@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import path from "path";
 import { fileURLToPath } from "url";
 import { captureStripeWebhookBody } from "../server/lib/checkoutGuard.js";
+import { isStorageIndependentApiPath } from "../server/lib/apiBootstrap.js";
 import { resolveJwtSecret } from "../server/lib/jwtSecret.js";
 
 resolveJwtSecret();
@@ -46,8 +47,27 @@ app.get("/api/debug", (_req, res) => {
  * Express 4 does not await async route handlers. The previous `async (req,res,next) => { await import(...) }`
  * yielded at the first await, so the stack continued to static + `*` and returned 404 for every /api/* path
  * on cold start. Load the router once via an explicit Promise chain instead.
+ *
+ * `/api/auth/me` and health checks must not wait on `initStorage()` — Neon cold-start / DDL ensure
+ * previously blocked the public landing spinner behind session bootstrap.
  */
 let apiRouterPromise: Promise<Router> | null = null;
+let lightweightAuthRouterPromise: Promise<Router> | null = null;
+
+function getLightweightAuthRouter(): Promise<Router> {
+  if (!lightweightAuthRouterPromise) {
+    lightweightAuthRouterPromise = (async () => {
+      const { default: healthRoutes } = await import("../server/routes/health.js");
+      // Only mount JWT/cookie `/auth/me` — never login/register (those need storage).
+      const { handleAuthMe } = await import("../server/routes/auth.js");
+      const router = express.Router();
+      router.use(healthRoutes);
+      router.get("/auth/me", handleAuthMe);
+      return router;
+    })();
+  }
+  return lightweightAuthRouterPromise;
+}
 
 function getApiRouter(): Promise<Router> {
   if (!apiRouterPromise) {
@@ -100,7 +120,10 @@ function getApiRouter(): Promise<Router> {
 
 app.use("/api", (req, res, next) => {
   if (req.path === "/debug" || req.path === "debug") return next();
-  getApiRouter()
+  const loadRouter = isStorageIndependentApiPath(req.path)
+    ? getLightweightAuthRouter()
+    : getApiRouter();
+  loadRouter
     .then((router) => router(req, res, next))
     .catch((err) => {
       console.error("API router load failed:", err);

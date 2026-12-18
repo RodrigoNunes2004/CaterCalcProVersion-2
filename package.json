@@ -2,6 +2,7 @@
   "name": "catercalcpro",
   "private": true,
   "version": "0.0.1",
+  "packageManager": "pnpm@10.17.1",
   "type": "module",
   "author": "Rodrigo Nunes",
   "license": "ISC",
@@ -15,7 +16,8 @@
   "homepage": "https://github.com/RodrigoNunes2004/caterCalcPro#readme",
   "keywords": [],
   "scripts": {
-    "dev": "cross-env NODE_ENV=development tsx watch --exclude dev.db --exclude dist server/index.ts",
+    "dev": "cross-env NODE_ENV=development tsx watch --exclude dev.db --exclude .pglite-verify-e2e --exclude dist server/index.ts",
+    "verify:yield:http": "cross-env VERIFY_ISOLATED=1 node scripts/verify-yield-batches-local.mjs",
     "build": "npm run build:client && npm run build:express",
     "build:client": "vite build",
     "build:express": "esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
@@ -27,6 +29,10 @@
     "lint": "eslint .",
     "test": "cross-env TZ=UTC vitest run",
     "test:watch": "cross-env TZ=UTC vitest",
+    "verify:no-devtools": "node scripts/verify-no-react-query-devtools.mjs",
+    "verify:prod-bundle-no-devtools": "node scripts/verify-prod-bundle-no-devtools.mjs",
+    "test:nav": "pnpm exec playwright test",
+    "test:nav:ui": "pnpm exec playwright test --ui",
     "verify:item14": "tsx server/scripts/item14-live-check.ts",
     "verify:item14:ci": "cross-env ITEM14_CI_SAFE=true tsx server/scripts/item14-live-check.ts",
     "seed:enterprise-demo": "tsx server/scripts/seed-enterprise-demo.ts",
@@ -87,6 +93,7 @@
     "input-otp": "^1.4.2",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.475.0",
+    "multer": "^2.5.0",
     "next-themes": "^0.4.6",
     "pdfkit": "^0.18.0",
     "react": "^19.1.1",
@@ -106,7 +113,6 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
-    "@tanstack/react-query-devtools": "^5.83.0",
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "4.17.21",
@@ -127,7 +133,7 @@
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-refresh": "^0.5.6",
     "jiti": "1.21.7",
-    "playwright": "^1.65.2",
+    "@playwright/test": "^1.65.2",
     "tsx": "^4.19.1",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.22.0",
@@ -143,3 +149,5 @@
     }
   }
 }
+
+

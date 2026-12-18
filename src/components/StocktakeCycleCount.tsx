@@ -31,6 +31,17 @@ import {
 import { formatNZCurrency } from "@/lib/gstCalculation";
 import { toast } from "@/hooks/use-toast";
 import { apiFetch } from "@/lib/api";
+import {
+  countAlertClass,
+  opsBanner,
+  opsIcon,
+  opsIconSm,
+  opsOutlineButton,
+  opsPrimaryButton,
+  opsTableHead,
+  opsTableScroll,
+  signedVarianceClass,
+} from "@/lib/operationsUi";
 
 interface StocktakeItem {
   id: string;
@@ -182,39 +193,39 @@ export default function StocktakeCycleCount({
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-white border border-stone-200 p-6 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className={opsBanner}>
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 border border-orange-200">
-              <ClipboardCheck className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border border-border bg-muted text-foreground">
+              <ClipboardCheck className="h-3 w-3" aria-hidden />
               Cycle Count & Stocktake
             </span>
-            <span className="text-xs text-stone-400">Mobile & Tablet Optimized</span>
+            <span className="text-xs text-muted-foreground">Mobile & Tablet Optimized</span>
           </div>
-          <h2 className="text-2xl font-bold text-stone-900 tracking-tight">
+          <h2 className="text-2xl font-bold text-foreground tracking-tight">
             Physical Inventory Count & Variance Reconciler
           </h2>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1 max-w-2xl">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl">
             Input counted stock to immediately highlight shrinkage, spillage, and trim loss variances. Update stock records with a single click.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setShowPOModal(!showPOModal)}
-            className="border-stone-300"
+            className={opsOutlineButton}
           >
-            <ShoppingBag className="h-4 w-4 mr-1.5 text-orange-600" />
+            <ShoppingBag className={`${opsIconSm} mr-1.5`} aria-hidden />
             Par Order Generator ({parOrderItems.length})
           </Button>
           <Button
             onClick={handleReconcile}
             disabled={isSubmitting || itemsWithDiscrepancy.length === 0}
-            className="bg-orange-600 hover:bg-orange-700 text-white"
+            className={opsPrimaryButton}
           >
-            <Save className="h-4 w-4 mr-2" />
+            <Save className={`${opsIconSm} mr-2`} aria-hidden />
             Reconcile Stock ({itemsWithDiscrepancy.length})
           </Button>
         </div>
@@ -222,47 +233,43 @@ export default function StocktakeCycleCount({
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-stone-200">
+        <Card className="border-border bg-card">
           <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium">Items Counted</CardDescription>
-            <CardTitle className="text-2xl font-bold text-stone-900">
+            <CardDescription className="text-xs font-medium text-muted-foreground">Items Counted</CardDescription>
+            <CardTitle className="text-2xl font-bold text-foreground">
               {items.length} SKUs
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-stone-500">
+          <CardContent className="text-xs text-muted-foreground">
             {itemsWithDiscrepancy.length} items have physical count differences
           </CardContent>
         </Card>
 
-        <Card className="border-stone-200">
+        <Card className="border-border bg-card">
           <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium">Net Count Variance Value</CardDescription>
-            <CardTitle
-              className={`text-2xl font-bold ${
-                totalVarianceCost < 0
-                  ? "text-rose-700"
-                  : totalVarianceCost > 0
-                  ? "text-emerald-700"
-                  : "text-stone-900"
-              }`}
-            >
+            <CardDescription className="text-xs font-medium text-muted-foreground">Net Count Variance Value</CardDescription>
+            <CardTitle className={`text-2xl font-bold ${signedVarianceClass(totalVarianceCost)}`}>
               {totalVarianceCost > 0 ? "+" : ""}
               {formatNZCurrency(totalVarianceCost)}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-stone-500">
-            {totalVarianceCost < 0 ? "Inventory loss / shrinkage" : "Stock surplus recorded"}
+          <CardContent className="text-xs text-muted-foreground">
+            {totalVarianceCost < 0
+              ? "Inventory loss / shrinkage"
+              : totalVarianceCost > 0
+              ? "Stock surplus recorded"
+              : "No variance recorded"}
           </CardContent>
         </Card>
 
-        <Card className="border-stone-200">
+        <Card className="border-border bg-card">
           <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium">Below Par Level</CardDescription>
-            <CardTitle className="text-2xl font-bold text-amber-700">
+            <CardDescription className="text-xs font-medium text-muted-foreground">Below Par Level</CardDescription>
+            <CardTitle className={`text-2xl font-bold ${countAlertClass(parOrderItems.length)}`}>
               {parOrderItems.length} Products
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-stone-500">
+          <CardContent className="text-xs text-foreground">
             Estimated restock cost: {formatNZCurrency(totalPOEstCost)}
           </CardContent>
         </Card>
@@ -270,21 +277,21 @@ export default function StocktakeCycleCount({
 
       {/* Par Order Generator Drawer / Card if toggled */}
       {showPOModal && (
-        <Card className="border-orange-300 bg-orange-50/30">
+        <Card className="border-border bg-card">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <CardTitle className="text-lg flex items-center gap-2 text-orange-950">
-                  <ShoppingBag className="h-5 w-5 text-orange-600" />
+                <CardTitle className="text-lg flex items-center gap-2 text-foreground">
+                  <ShoppingBag className={opsIcon} aria-hidden />
                   Suggested Supplier Purchase Order
                 </CardTitle>
-                <CardDescription className="text-xs">
+                <CardDescription className="text-xs text-muted-foreground">
                   Automated re-order suggestions to return low-stock pantry items to safe par levels
                 </CardDescription>
               </div>
-              <div className="text-right">
-                <span className="text-xs font-bold text-stone-500 block">Total Est. PO Value:</span>
-                <span className="text-lg font-black text-orange-700">
+              <div className="text-left sm:text-right">
+                <span className="text-xs font-bold text-muted-foreground block">Total Est. PO Value:</span>
+                <span className="text-lg font-black text-foreground">
                   {formatNZCurrency(totalPOEstCost * 1.15)} (incl. 15% GST)
                 </span>
               </div>
@@ -292,13 +299,13 @@ export default function StocktakeCycleCount({
           </CardHeader>
           <CardContent>
             {parOrderItems.length === 0 ? (
-              <p className="text-xs text-stone-500 py-4 text-center">
+              <p className="text-xs text-muted-foreground py-4 text-center">
                 All inventory items are currently above minimum par stock levels!
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className={opsTableScroll}>
                 <table className="w-full text-xs text-left">
-                  <thead className="text-[11px] uppercase bg-white border-b border-orange-200 text-stone-500">
+                  <thead className={opsTableHead}>
                     <tr>
                       <th className="py-2 px-3">Product</th>
                       <th className="py-2 px-3">Supplier</th>
@@ -308,21 +315,21 @@ export default function StocktakeCycleCount({
                       <th className="py-2 px-3 text-right">Est. Spend</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-orange-100 bg-white">
+                  <tbody className="divide-y divide-border bg-card">
                     {parOrderItems.map((item) => (
-                      <tr key={item.id} className="hover:bg-orange-50/50">
-                        <td className="py-2.5 px-3 font-semibold text-stone-900">{item.productName}</td>
-                        <td className="py-2.5 px-3 text-stone-600">{item.supplier}</td>
-                        <td className="py-2.5 px-3 text-right text-rose-700 font-bold">
+                      <tr key={item.id} className="hover:bg-muted/40">
+                        <td className="py-2.5 px-3 font-semibold text-foreground">{item.productName}</td>
+                        <td className="py-2.5 px-3 text-muted-foreground">{item.supplier}</td>
+                        <td className="py-2.5 px-3 text-right text-rose-700 dark:text-rose-300 font-bold">
                           {item.countedStock} {item.unit}
                         </td>
-                        <td className="py-2.5 px-3 text-right text-stone-500">
+                        <td className="py-2.5 px-3 text-right text-foreground">
                           {item.minimumStock} {item.unit}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-bold text-orange-700">
+                        <td className="py-2.5 px-3 text-right font-bold text-foreground">
                           {item.orderQty} {item.unit}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono font-medium text-stone-900">
+                        <td className="py-2.5 px-3 text-right font-mono font-medium text-foreground">
                           {formatNZCurrency(item.estCost)}
                         </td>
                       </tr>
@@ -336,19 +343,19 @@ export default function StocktakeCycleCount({
       )}
 
       {/* Stocktake Table */}
-      <Card className="border-stone-200">
+      <Card className="border-border bg-card">
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <CardTitle className="text-lg">Physical Count Sheet</CardTitle>
-              <CardDescription className="text-xs">
+              <CardDescription className="text-xs text-muted-foreground">
                 Walk through the kitchen stations and update counted numbers
               </CardDescription>
             </div>
 
             {/* Location filter */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-stone-500">Location:</span>
+              <span className="text-xs text-foreground">Location:</span>
               <Select value={filterLocation} onValueChange={setFilterLocation}>
                 <SelectTrigger className="w-40 h-8 text-xs">
                   <SelectValue />
@@ -366,9 +373,9 @@ export default function StocktakeCycleCount({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          <div className={opsTableScroll}>
             <table className="w-full text-xs sm:text-sm text-left">
-              <thead className="text-[11px] uppercase tracking-wider text-stone-500 bg-stone-50 border-b border-stone-200">
+              <thead className={opsTableHead}>
                 <tr>
                   <th className="py-2.5 px-3">Product Name</th>
                   <th className="py-2.5 px-3">Area</th>
@@ -378,7 +385,7 @@ export default function StocktakeCycleCount({
                   <th className="py-2.5 px-3">Reason for Variance</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-border">
                 {filteredItems.map((item) => {
                   const varianceQty = item.countedStock - item.theoreticalStock;
                   const varianceVal = varianceQty * item.pricePerUnit;
@@ -387,24 +394,24 @@ export default function StocktakeCycleCount({
                   return (
                     <tr
                       key={item.id}
-                      className={`hover:bg-stone-50/50 transition-colors ${
-                        hasDiscrepancy ? "bg-amber-50/20" : ""
+                      className={`hover:bg-muted/40 transition-colors ${
+                        hasDiscrepancy ? "bg-muted/30" : ""
                       }`}
                     >
-                      <td className="py-3 px-3 font-semibold text-stone-900">
+                      <td className="py-3 px-3 font-semibold text-foreground">
                         {item.productName}
-                        <span className="block text-[11px] font-normal text-stone-400">
+                        <span className="block text-[11px] font-normal text-muted-foreground">
                           {item.category}
                         </span>
                       </td>
 
-                      <td className="py-3 px-3 text-stone-600">
-                        <Badge variant="outline" className="text-[11px]">
+                      <td className="py-3 px-3 text-foreground">
+                        <Badge variant="outline" className="text-[11px] border-border text-foreground">
                           {item.location}
                         </Badge>
                       </td>
 
-                      <td className="py-3 px-3 text-right font-mono text-stone-600">
+                      <td className="py-3 px-3 text-right font-mono text-foreground">
                         {item.theoreticalStock.toFixed(1)} {item.unit}
                       </td>
 
@@ -414,7 +421,8 @@ export default function StocktakeCycleCount({
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-7 w-7 p-0 text-xs text-stone-700"
+                            aria-label={`Decrease count for ${item.productName}`}
+                            className="h-7 w-7 p-0 text-xs text-foreground"
                             onClick={() =>
                               handleCountChange(item.id, item.countedStock - 1)
                             }
@@ -435,26 +443,23 @@ export default function StocktakeCycleCount({
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-7 w-7 p-0 text-xs text-stone-700"
+                            aria-label={`Increase count for ${item.productName}`}
+                            className="h-7 w-7 p-0 text-xs text-foreground"
                             onClick={() =>
                               handleCountChange(item.id, item.countedStock + 1)
                             }
                           >
                             +
                           </Button>
-                          <span className="text-xs text-stone-400 ml-1">{item.unit}</span>
+                          <span className="text-xs text-muted-foreground ml-1">{item.unit}</span>
                         </div>
                       </td>
 
                       <td className="py-3 px-3 text-right font-mono font-bold">
                         {varianceQty === 0 ? (
-                          <span className="text-stone-400">&plusmn;0.0</span>
+                          <span className="text-foreground">&plusmn;0.0</span>
                         ) : (
-                          <span
-                            className={
-                              varianceQty < 0 ? "text-rose-700" : "text-emerald-700"
-                            }
-                          >
+                          <span className={signedVarianceClass(varianceQty)}>
                             {varianceQty > 0 ? "+" : ""}
                             {varianceQty.toFixed(1)} {item.unit}
                             <span className="block text-[10px] font-normal">
@@ -471,7 +476,7 @@ export default function StocktakeCycleCount({
                             value={item.varianceReason}
                             onValueChange={(val) => handleReasonChange(item.id, val)}
                           >
-                            <SelectTrigger className="h-7 text-xs w-48 border-amber-300 bg-amber-50/50">
+                            <SelectTrigger className="h-7 text-xs w-48 border-border bg-background text-foreground">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -483,7 +488,7 @@ export default function StocktakeCycleCount({
                             </SelectContent>
                           </Select>
                         ) : (
-                          <span className="text-xs text-stone-400 italic">Matched</span>
+                          <span className="text-xs text-muted-foreground italic">Matched</span>
                         )}
                       </td>
                     </tr>

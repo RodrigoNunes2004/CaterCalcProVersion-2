@@ -2,6 +2,16 @@
 
 A comprehensive catering management application built with React, TypeScript, and Node.js.
 
+## Authoritative development baseline
+
+| | |
+|--|--|
+| Path | `D:\saasProjects\cater-calc\caterCalcProVersion-2` |
+| Branch | `integration/catercalcpro-consolidation` |
+| Commit | tip of branch — run `git rev-parse --short HEAD` |
+
+Details: [docs/authoritative-development-baseline.md](./docs/authoritative-development-baseline.md). Consolidation notes: [docs/consolidation-report-2026-12-18.md](./docs/consolidation-report-2026-12-18.md). Deferred `0005`: [docs/deferred-migration-0005.md](./docs/deferred-migration-0005.md).
+
 ## Features
 
 - 🍽️ **Recipe Management** - Create, edit, and manage recipes with ingredients
@@ -70,12 +80,14 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for detailed Vercel deployment instructions
 
 ## Environment Variables
 
-Create a `.env` file:
+Create a `.env` file (see `.env.example`):
 
 ```env
 DATABASE_URL=your_postgresql_connection_string
 NODE_ENV=development
 ```
+
+Local PGLite defaults to `./dev.db`. For isolated verification use `PGLITE_DATA_DIR` (see [docs/local-pglite-development.md](./docs/local-pglite-development.md)).
 
 ## Contributing
 

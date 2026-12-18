@@ -1,0 +1,47 @@
+{
+  "baseUrl": "http://localhost:3001",
+  "company": "Harbour & Flame Catering",
+  "email": "owner@harbourflame.example",
+  "loginSucceeded": false,
+  "registerSucceeded": true,
+  "billingConfig": {
+    "ok": true,
+    "status": 200,
+    "data": {
+      "enabled": true,
+      "publishableKey": "pk_test_51T6paX4TPWsS5c1QgAoXrirwcUV4lQ2GvjP2yp7MIRTipFoTDWxpQnAH7eEnajWDGw3H9H74NJYzXsMliLaKC97j00mD3F10fF",
+      "defaultPriceId": "price_1T77FL4TPWsS5c1QUEZAhedW",
+      "prices": {
+        "starter": "price_1T77FL4TPWsS5c1QUEZAhedW",
+        "pro": "price_1T6qNh4TPWsS5c1QbZpumYFd",
+        "ai": "price_1T77Fx4TPWsS5c1Q1egkK2vZ",
+        "enterprise": "price_enterprise_default"
+      }
+    }
+  },
+  "billingStatusAfter": {
+    "ok": true,
+    "status": 200,
+    "data": {
+      "organizationId": "e42eacdd-9c21-4611-b8cd-607af7a20b42",
+      "plan": "trial",
+      "planTier": "starter",
+      "subscriptionStatus": "trialing",
+      "trialEndsAt": "2027-01-02T04:41:36.171Z",
+      "stripeCustomerId": null,
+      "stripeSubscriptionId": null,
+      "stripePriceId": null,
+      "billingEmail": null,
+      "subscriptionCurrentPeriodEnd": null
+    }
+  },
+  "checkout": {
+    "attempted": true,
+    "reachedStripe": true,
+    "stripeTestModeVisible": false,
+    "checkoutSubmitted": false,
+    "returnedToApp": false,
+    "error": null
+  },
+  "generatedAt": "2026-12-03T04:41:30.174Z"
+}

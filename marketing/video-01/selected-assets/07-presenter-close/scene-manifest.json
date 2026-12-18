@@ -1,0 +1,14 @@
+{
+  "title": "Presenter closing and Book a Demo",
+  "timeline": "01:21–01:30",
+  "narrative": "HeyGen close with Book a Demo CTA. Optional branding still: landing hero.",
+  "onScreenText": null,
+  "claimNotes": "Exclude Stripe checkout and subscription checkout from any closing montage.",
+  "inPoint": null,
+  "outPoint": null,
+  "screenshots": [
+    "screenshots/branding/01-landing-page-hero.png"
+  ],
+  "recordings": [],
+  "alternateRecordings": []
+}

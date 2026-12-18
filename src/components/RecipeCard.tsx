@@ -32,7 +32,9 @@ interface Recipe {
   prepTime?: number;
   cookTime?: number;
   totalCost: number;
-  costPerServing: number;
+  knownSubtotal?: number;
+  costPerServing: number | null;
+  costingComplete?: boolean;
   ingredientCount: number;
 }
 
@@ -68,7 +70,9 @@ export default function RecipeCard({
   };
 
   const scaleFactor = guestCount / recipe.servings;
-  const scaledCost = recipe.totalCost * scaleFactor;
+  const batchCost = Number(recipe.knownSubtotal ?? recipe.totalCost ?? 0);
+  const scaledCost = batchCost * scaleFactor;
+  const costingComplete = recipe.costingComplete !== false;
 
   const getCategoryColor = (category: string) => {
     switch (category.toLowerCase()) {
@@ -127,7 +131,11 @@ export default function RecipeCard({
           {canViewCosts ? (
             <div className="flex items-center space-x-2 text-sm text-muted-foreground">
               <DollarSign className="h-4 w-4" />
-              <span>${recipe.costPerServing.toFixed(2)}/serving</span>
+              <span>
+                {recipe.costPerServing != null && costingComplete
+                  ? `$${recipe.costPerServing.toFixed(2)}/serving`
+                  : "Cost/serving incomplete"}
+              </span>
             </div>
           ) : (
             <div className="flex items-center space-x-2 text-xs text-muted-foreground">
@@ -141,9 +149,11 @@ export default function RecipeCard({
         {canViewCosts ? (
           <div className="bg-muted/50 rounded-lg p-3">
             <div className="flex justify-between items-center mb-2">
-              <span className="text-sm font-medium text-muted-foreground">Base Cost</span>
+              <span className="text-sm font-medium text-muted-foreground">
+                {costingComplete ? "Base cost" : "Known subtotal"}
+              </span>
               <span className="font-semibold text-foreground">
-                ${recipe.totalCost.toFixed(2)}
+                ${batchCost.toFixed(2)}
               </span>
             </div>
 

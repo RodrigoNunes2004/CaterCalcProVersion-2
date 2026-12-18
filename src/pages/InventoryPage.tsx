@@ -72,6 +72,12 @@ import {
 import { apiFetch } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import StocktakeCycleCount from "@/components/StocktakeCycleCount";
+import {
+  opsAlertRow,
+  opsPrimaryButton,
+  opsWarningBadge,
+  opsWarningIcon,
+} from "@/lib/operationsUi";
 
 interface InventoryItem {
   id: string;
@@ -89,6 +95,22 @@ interface InventoryItem {
   lastUpdated: string;
   notes?: string;
 }
+
+interface InventoryPageResponse {
+  items: Record<string, unknown>[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
+interface LocationSummary {
+  location: string;
+  count: number;
+  totalStock: number;
+}
+
+const INVENTORY_PAGE_LIMIT = 100;
 
 function mapApiToItem(row: Record<string, unknown>): InventoryItem {
   const r = row as any;
@@ -125,12 +147,18 @@ export default function InventoryPage() {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [addSubmitting, setAddSubmitting] = useState(false);
+  const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [filterLocation, setFilterLocation] = useState<string>("all");
   const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [pageOffset, setPageOffset] = useState(0);
+  const [totalInventoryCount, setTotalInventoryCount] = useState(0);
+  const [hasMorePages, setHasMorePages] = useState(false);
+  const [locationSummaries, setLocationSummaries] = useState<LocationSummary[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [showGSTInclusive, setShowGSTInclusive] = useState(false); // Toggle for GST display
+  const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
 
   const [newItem, setNewItem] = useState<Partial<InventoryItem>>({
     productName: "",
@@ -149,35 +177,71 @@ export default function InventoryPage() {
 
   const fetchInventory = useCallback(async () => {
     try {
-      const res = await apiFetch("/api/inventory");
+      setLoading(true);
+      const query = new URLSearchParams({
+        mode: "page",
+        limit: String(INVENTORY_PAGE_LIMIT),
+        offset: String(pageOffset),
+      });
+      if (searchTerm.trim()) query.set("q", searchTerm.trim());
+      if (filterLocation !== "all") query.set("location", filterLocation);
+      if (filterCategory !== "all") query.set("category", filterCategory);
+      const res = await apiFetch(`/api/inventory?${query.toString()}`);
       if (res.ok) {
-        const data = await res.json();
-        setInventory(Array.isArray(data) ? data.map(mapApiToItem) : []);
+        const data = (await res.json()) as
+          | InventoryPageResponse
+          | Record<string, unknown>[];
+        if (Array.isArray(data)) {
+          setInventory(data.map(mapApiToItem));
+          setTotalInventoryCount(data.length);
+          setHasMorePages(false);
+        } else {
+          setInventory((data.items || []).map(mapApiToItem));
+          setTotalInventoryCount(Number(data.total || 0));
+          setHasMorePages(!!data.hasMore);
+        }
       }
     } catch (e) {
       console.error("Failed to fetch inventory:", e);
       setInventory([]);
+      setTotalInventoryCount(0);
+      setHasMorePages(false);
     } finally {
       setLoading(false);
     }
+  }, [filterCategory, filterLocation, pageOffset, searchTerm]);
+
+  const fetchLocationSummaries = useCallback(async () => {
+    try {
+      const res = await apiFetch("/api/inventory/locations");
+      if (!res.ok) return;
+      const data = await res.json();
+      setLocationSummaries(Array.isArray(data) ? data : []);
+    } catch (e) {
+      console.error("Failed to fetch inventory locations:", e);
+      setLocationSummaries([]);
+    }
   }, []);
+
+  const refreshInventoryData = useCallback(async () => {
+    await Promise.all([fetchInventory(), fetchLocationSummaries()]);
+  }, [fetchInventory, fetchLocationSummaries]);
+
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setSearchTerm(searchInput);
+      setPageOffset(0);
+    }, 250);
+    return () => clearTimeout(handle);
+  }, [searchInput]);
 
   useEffect(() => {
     fetchInventory();
   }, [fetchInventory]);
 
-  const filteredInventory = inventory.filter((item) => {
-    const matchesSearch =
-      item.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.supplier.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesLocation =
-      filterLocation === "all" || item.location === filterLocation;
-    const matchesCategory =
-      filterCategory === "all" || item.category === filterCategory;
-
-    return matchesSearch && matchesLocation && matchesCategory;
-  });
+  useEffect(() => {
+    fetchLocationSummaries();
+  }, [fetchLocationSummaries]);
 
   const categories = Array.from(
     new Set(inventory.map((item) => item.category))
@@ -234,7 +298,7 @@ export default function InventoryPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setInventory([...inventory, mapApiToItem(data)]);
+        await refreshInventoryData();
         setNewItem({ productName: "", category: "General", type: "", location: "Storage", currentStock: 0, unit: "kg", pricePerUnit: 0, gstInclusive: false, minimumStock: 0, supplier: "", expiryDate: "", notes: "" });
         setShowAddDialog(false);
         toast({ title: "Item added", description: `${newItem.productName} added to inventory.` });
@@ -299,7 +363,7 @@ export default function InventoryPage() {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          await fetchInventory();
+          await refreshInventoryData();
           setShowAddDialog(false);
           setEditingItem(null);
           setNewItem({ productName: "", category: "General", type: "", location: "Storage", currentStock: 0, unit: "kg", pricePerUnit: 0, gstInclusive: false, minimumStock: 0, supplier: "", expiryDate: "", notes: "" });
@@ -322,6 +386,8 @@ export default function InventoryPage() {
   };
 
   const handleUpdateStock = async (id: string, newStock: number) => {
+    const current = inventory.find((item) => item.id === id)?.currentStock;
+    if (current === undefined || current === newStock) return;
     try {
       const res = await apiFetch(`/api/inventory/${id}`, {
         method: "PUT",
@@ -334,17 +400,31 @@ export default function InventoryPage() {
             item.id === id ? { ...item, currentStock: newStock, lastUpdated: new Date().toISOString().split("T")[0] } : item
           )
         );
+        fetchLocationSummaries();
+        setStockDrafts((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
       }
     } catch (e) {
       console.error("Failed to update stock:", e);
     }
   };
 
+  const commitStockDraft = (id: string, fallback: number) => {
+    const raw = stockDrafts[id];
+    if (raw === undefined) return;
+    const parsed = Number(raw);
+    const nextValue = Number.isFinite(parsed) ? parsed : fallback;
+    handleUpdateStock(id, nextValue);
+  };
+
   const handleDeleteItem = async (id: string) => {
     try {
       const res = await apiFetch(`/api/inventory/${id}`, { method: "DELETE" });
       if (res.ok || res.status === 204) {
-        setInventory(inventory.filter((item) => item.id !== id));
+        await refreshInventoryData();
       }
     } catch (e) {
       console.error("Failed to delete item:", e);
@@ -532,7 +612,7 @@ export default function InventoryPage() {
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger>
-                        <Info className="h-4 w-4 text-gray-400" />
+                        <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>
@@ -684,8 +764,8 @@ export default function InventoryPage() {
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                       <Input
                         placeholder="Search products, categories, or suppliers..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
                         className="pl-10"
                       />
                     </div>
@@ -693,14 +773,22 @@ export default function InventoryPage() {
 
                   <Select
                     value={filterLocation}
-                    onValueChange={setFilterLocation}
+                    onValueChange={(value) => {
+                      setFilterLocation(value);
+                      setPageOffset(0);
+                    }}
                   >
                     <SelectTrigger className="w-48">
                       <SelectValue placeholder="Filter by location" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Locations</SelectItem>
-                      {Array.from(
+                      {locationSummaries.map((summary) => (
+                        <SelectItem key={summary.location} value={summary.location}>
+                          {summary.location}
+                        </SelectItem>
+                      ))}
+                      {locationSummaries.length === 0 && Array.from(
                         new Set(inventory.map((item) => item.location))
                       ).map((location) => (
                         <SelectItem key={location} value={location}>
@@ -712,7 +800,10 @@ export default function InventoryPage() {
 
                   <Select
                     value={filterCategory}
-                    onValueChange={setFilterCategory}
+                    onValueChange={(value) => {
+                      setFilterCategory(value);
+                      setPageOffset(0);
+                    }}
                   >
                     <SelectTrigger className="w-48">
                       <SelectValue placeholder="Filter by category" />
@@ -993,7 +1084,7 @@ export default function InventoryPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredInventory.map((item) => {
+                      {inventory.map((item) => {
                         const stockStatus = getStockStatus(item);
                         return (
                           <TableRow key={item.id}>
@@ -1031,13 +1122,19 @@ export default function InventoryPage() {
                               <Input
                                 type="number"
                                 step="0.1"
-                                value={item.currentStock}
+                                value={stockDrafts[item.id] ?? String(item.currentStock)}
                                 onChange={(e) =>
-                                  handleUpdateStock(
-                                    item.id,
-                                    parseFloat(e.target.value) || 0
-                                  )
+                                  setStockDrafts((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
                                 }
+                                onBlur={() => commitStockDraft(item.id, item.currentStock)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    (e.currentTarget as HTMLInputElement).blur();
+                                  }
+                                }}
                                 className="w-20 h-8"
                               />
                               <span className="text-xs text-muted-foreground ml-1">
@@ -1139,6 +1236,37 @@ export default function InventoryPage() {
                     </TableBody>
                   </Table>
                 </div>
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-muted-foreground">
+                    Showing {inventory.length} of {totalInventoryCount} items
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={pageOffset === 0 || loading}
+                      onClick={() =>
+                        setPageOffset((prev) =>
+                          Math.max(0, prev - INVENTORY_PAGE_LIMIT)
+                        )
+                      }
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!hasMorePages || loading}
+                      onClick={() =>
+                        setPageOffset((prev) => prev + INVENTORY_PAGE_LIMIT)
+                      }
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -1147,7 +1275,7 @@ export default function InventoryPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
-                  <AlertTriangle className="h-5 w-5 text-red-600" />
+                  <AlertTriangle className={opsWarningIcon} />
                   <span>Low Stock Alerts</span>
                 </CardTitle>
                 <CardDescription>
@@ -1168,15 +1296,12 @@ export default function InventoryPage() {
                 ) : (
                   <div className="space-y-4">
                     {lowStockItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between p-4 border border-red-200 rounded-lg bg-red-50"
-                      >
-                        <div className="flex-1">
+                      <div key={item.id} className={opsAlertRow}>
+                        <div className="min-w-0 flex-1 basis-full sm:basis-0">
                           <h3 className="font-medium text-foreground">
                             {item.productName}
                           </h3>
-                          <div className="flex items-center space-x-4 mt-1 text-sm text-muted-foreground">
+                          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                             <span>
                               Current: {item.currentStock} {item.unit}
                             </span>
@@ -1186,12 +1311,11 @@ export default function InventoryPage() {
                             <span>Supplier: {item.supplier}</span>
                           </div>
                         </div>
-                        <div className="flex items-center space-x-2">
-                          <Badge variant="destructive">Low Stock</Badge>
-                          <Button
-                            size="sm"
-                            className="bg-orange-600 hover:bg-orange-700"
-                          >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline" className={opsWarningBadge}>
+                            Low Stock
+                          </Badge>
+                          <Button size="sm" className={opsPrimaryButton}>
                             Reorder
                           </Button>
                         </div>
@@ -1205,79 +1329,35 @@ export default function InventoryPage() {
 
           <TabsContent value="locations" className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {Array.from(new Set(inventory.map((item) => item.location))).map(
-                (location) => {
-                  const itemsInLocation = inventory.filter(
-                    (item) => item.location === location
-                  );
-                  const locationGSTTotals =
-                    calculateTotalWithGST(itemsInLocation);
-                  const locationValue = showGSTInclusive
-                    ? locationGSTTotals.totalInclusive
-                    : locationGSTTotals.totalExclusive;
-
-                  return (
-                    <Card
-                      key={location}
-                      className="border-2 border-border hover:border-border"
-                    >
-                      <CardHeader className="pb-3">
-                        <div className="flex items-center space-x-2">
-                          <Package className="h-5 w-5 text-muted-foreground" />
-                          <CardTitle className="text-lg">{location}</CardTitle>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="space-y-2">
-                          <div className="flex justify-between">
-                            <span className="text-sm text-muted-foreground">
-                              Items:
-                            </span>
-                            <span className="font-medium">
-                              {itemsInLocation.length}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm text-muted-foreground">
-                              Total Value{" "}
-                              {showGSTInclusive ? "(incl. GST)" : "(excl. GST)"}
-                              :
-                            </span>
-                            <span className="font-medium">
-                              {formatNZCurrency(locationValue)}
-                            </span>
-                          </div>
-                          {locationGSTTotals.totalGST > 0 && (
-                            <div className="flex justify-between">
-                              <span className="text-xs text-muted-foreground">
-                                GST:
-                              </span>
-                              <span className="text-xs text-muted-foreground">
-                                {formatNZCurrency(locationGSTTotals.totalGST)}
-                              </span>
-                            </div>
-                          )}
-                          <div className="mt-3 space-y-1">
-                            {itemsInLocation.slice(0, 3).map((item) => (
-                              <div
-                                key={item.id}
-                                className="text-xs text-muted-foreground truncate"
-                              >
-                                {item.productName}
-                              </div>
-                            ))}
-                            {itemsInLocation.length > 3 && (
-                              <div className="text-xs text-muted-foreground">
-                                +{itemsInLocation.length - 3} more items
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                }
-              )}
+              {locationSummaries.map((summary) => (
+                <Card
+                  key={summary.location}
+                  className="border-2 border-border hover:border-border"
+                >
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center space-x-2">
+                      <Package className="h-5 w-5 text-muted-foreground" />
+                      <CardTitle className="text-lg">{summary.location}</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Items:
+                        </span>
+                        <span className="font-medium">{summary.count}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Total Stock:
+                        </span>
+                        <span className="font-medium">{summary.totalStock}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
           </TabsContent>
         </Tabs>

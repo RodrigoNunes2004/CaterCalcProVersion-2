@@ -30,11 +30,8 @@ export async function setupVite(app: Express, server: Server) {
     allowedHosts: true as const,
   };
 
-  // Properly resolve the config function with development mode
-  const resolvedConfig =
-    typeof viteConfig === "function"
-      ? viteConfig({ mode: "development", command: "serve" })
-      : viteConfig;
+  // vite.config now exports a plain UserConfig object (no mode-gated Devtools aliases).
+  const resolvedConfig = viteConfig;
 
   const vite = await createViteServer({
     ...resolvedConfig,

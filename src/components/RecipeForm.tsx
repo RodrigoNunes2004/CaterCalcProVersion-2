@@ -31,6 +31,7 @@ import {
   Scale,
 } from "lucide-react";
 import { getAllUnits } from "@/lib/unitConversion";
+import { computeIngredientLineCost } from "../../server/lib/recipeLineCost";
 
 interface Ingredient {
   id?: string;
@@ -38,6 +39,8 @@ interface Ingredient {
   name: string;
   quantity: number;
   unit: string;
+  /** Supplier price basis (usually ingredient defaultUnit). */
+  priceUnit: string;
   costPerUnit: number;
   notes?: string;
 }
@@ -105,7 +108,8 @@ export default function RecipeForm({
   const [newIngredient, setNewIngredient] = useState<Partial<Ingredient>>({
     name: "",
     quantity: 0,
-    unit: "cups",
+    unit: "g",
+    priceUnit: "kg",
     costPerUnit: 0,
   });
 
@@ -120,6 +124,15 @@ export default function RecipeForm({
 
   const [totalCost, setTotalCost] = useState(0);
   const [costPerServing, setCostPerServing] = useState(0);
+  const [costingEstimateComplete, setCostingEstimateComplete] = useState(true);
+
+  const estimateLineCost = (ingredient: Ingredient) =>
+    computeIngredientLineCost({
+      quantity: ingredient.quantity,
+      recipeUnit: ingredient.unit,
+      unitPrice: ingredient.costPerUnit,
+      priceUnit: ingredient.priceUnit || ingredient.unit,
+    });
   const [searchQuery, setSearchQuery] = useState("");
 
   const units = getAllUnits();
@@ -169,9 +182,17 @@ export default function RecipeForm({
 
   // Calculate total cost whenever ingredients or sub-recipes change
   useEffect(() => {
-    const ingredientsCost = formData.ingredients.reduce((sum, ingredient) => {
-      return sum + ingredient.quantity * ingredient.costPerUnit;
-    }, 0);
+    let ingredientsCost = 0;
+    let allLinesOk = formData.ingredients.length > 0;
+
+    for (const ingredient of formData.ingredients) {
+      const line = estimateLineCost(ingredient);
+      if (line.conversionStatus === "ok" && line.lineCost != null) {
+        ingredientsCost += line.lineCost;
+      } else {
+        allLinesOk = false;
+      }
+    }
 
     const subRecipesCost = formData.subRecipes.reduce((sum, subRecipe) => {
       return sum + subRecipe.quantity * subRecipe.cost;
@@ -179,7 +200,10 @@ export default function RecipeForm({
 
     const total = ingredientsCost + subRecipesCost;
     setTotalCost(total);
-    setCostPerServing(formData.servings > 0 ? total / formData.servings : 0);
+    setCostingEstimateComplete(formData.ingredients.length === 0 ? true : allLinesOk);
+    setCostPerServing(
+      allLinesOk && formData.servings > 0 ? total / formData.servings : 0
+    );
   }, [formData.ingredients, formData.subRecipes, formData.servings]);
 
   const handleInputChange = (field: keyof RecipeFormData, value: any) => {
@@ -218,7 +242,8 @@ export default function RecipeForm({
         ingredientId: `temp-${Date.now()}`,
         name: newIngredient.name,
         quantity: newIngredient.quantity,
-        unit: newIngredient.unit || "cups",
+        unit: newIngredient.unit || "g",
+        priceUnit: newIngredient.priceUnit || newIngredient.unit || "kg",
         costPerUnit: newIngredient.costPerUnit,
         notes: newIngredient.notes,
       };
@@ -231,7 +256,8 @@ export default function RecipeForm({
       setNewIngredient({
         name: "",
         quantity: 0,
-        unit: "cups",
+        unit: "g",
+        priceUnit: "kg",
         costPerUnit: 0,
       });
       setQuantityInput("");
@@ -424,7 +450,11 @@ export default function RecipeForm({
               <div className="flex items-center space-x-2 text-sm">
                 <Calculator className="h-4 w-4" />
                 <span>
-                  Total: ${totalCost.toFixed(2)} (${costPerServing.toFixed(2)}
+                  {costingEstimateComplete ? "Total" : "Known subtotal"}: $
+                  {totalCost.toFixed(2)} (
+                  {costingEstimateComplete
+                    ? `${costPerServing.toFixed(2)}/serving`
+                    : "cost/serving incomplete"}
                   /serving)
                 </span>
               </div>
@@ -542,7 +572,7 @@ export default function RecipeForm({
                       htmlFor="ingredient-cost"
                       className="text-sm font-medium"
                     >
-                      Cost per Unit (NZD) *
+                      Cost per pricing unit (NZD) *
                     </Label>
                     <Input
                       id="ingredient-cost"
@@ -562,6 +592,34 @@ export default function RecipeForm({
                       }}
                       className="mt-1"
                     />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Pricing unit: {newIngredient.priceUnit || newIngredient.unit || "kg"}
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Pricing unit</Label>
+                    <Select
+                      value={newIngredient.priceUnit || "kg"}
+                      onValueChange={(value) =>
+                        setNewIngredient((prev) => ({ ...prev, priceUnit: value }))
+                      }
+                    >
+                      <SelectTrigger className="mt-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {units.weight.map((unit) => (
+                          <SelectItem key={`price-${unit}`} value={unit}>
+                            per {unit}
+                          </SelectItem>
+                        ))}
+                        {units.volume.map((unit) => (
+                          <SelectItem key={`price-v-${unit}`} value={unit}>
+                            per {unit}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
                     <Label
@@ -750,7 +808,7 @@ export default function RecipeForm({
                               <div className="mt-1 text-lg font-semibold text-green-600 dark:text-green-400">
                                 $
                                 {(
-                                  ingredient.quantity * ingredient.costPerUnit
+                                  estimateLineCost(ingredient).lineCost ?? 0
                                 ).toFixed(2)}
                               </div>
                             </div>

@@ -1,0 +1,143 @@
+{
+  "generatedAt": "2026-12-03T23:16:36.096Z",
+  "git": {
+    "branch": "main",
+    "commit": "ec04b96ec6783101e3d456646ada99fed326378a",
+    "status": "## main...origin/main\n M .gitignore\n M package-lock.json\n M package.json\n M server/routes/enterpriseV2.ts\n M server/routes/inventory.ts\n M server/routes/menus.ts\n M server/storage.ts\n M shared/schema.ts\n M src/components/AppShell.tsx\n M src/components/MenuManager.tsx\n M src/components/Navigator.tsx\n M src/components/PrepListGenerator.tsx\n M src/pages/EnterprisePage.tsx\n M src/pages/InventoryPage.tsx\n M src/pages/TeamPage.tsx\n M vitest.config.ts\n?? CaterCalcPro-Video-01-Corrected-Assets-v2.zip\n?? CaterCalcPro-Video-01-Production-Assets.zip\n?? CaterCalcPro-Video-01-Screenshots.zip\n?? CaterCalcPro-Video-01-Selected-Assets.zip\n?? assets/\n?? marketing/\n?? server/lib/enterpriseExtensions.test.ts\n?? server/lib/enterpriseExtensions.ts\n?? server/lib/portalDispatch.test.ts\n?? server/lib/portalDispatch.ts\n?? server/lib/posDepletion.test.ts\n?? server/lib/posDepletion.ts\n?? server/scripts/marketing/\n?? server/scripts/seed-enterprise-demo.ts\n?? server/services/menuCosting.test.ts\n?? server/services/menuCosting.ts\n?? src/lib/numericDisplay.test.ts\n?? src/lib/numericDisplay.ts"
+  },
+  "recordings": [
+    "01-dashboard-tour-v2.mp4",
+    "04-menu-profitability-v2.mp4",
+    "08-purchasing-and-inventory-v2.mp4"
+  ],
+  "checksums": [
+    {
+      "path": "marketing/corrected-assets-v2/recordings/01-dashboard-tour-v2.mp4",
+      "sha256": "7e27222f3a12ba3fd1f4590ba43d472220c038002f935bd9a6f4c260863afeec",
+      "bytes": 946405
+    },
+    {
+      "path": "marketing/corrected-assets-v2/recordings/01-dashboard-tour-v2.webm",
+      "sha256": "c72ac56a63e410397ee950379b9f7467f1f60e18bd674c1eb199a8bb522ac3e8",
+      "bytes": 2718392
+    },
+    {
+      "path": "marketing/corrected-assets-v2/recordings/04-menu-profitability-v2.mp4",
+      "sha256": "9ad3a6a37d2021b623ed96bd2ad5f5dace32c981e33acb904ad7f5dc106b9f7b",
+      "bytes": 1099844
+    },
+    {
+      "path": "marketing/corrected-assets-v2/recordings/04-menu-profitability-v2.webm",
+      "sha256": "3de7cf4bf0b2fa45b92f9abaac78a00035e3e5b4f64dbac509554145b6552927",
+      "bytes": 3128826
+    },
+    {
+      "path": "marketing/corrected-assets-v2/recordings/08-purchasing-and-inventory-v2.mp4",
+      "sha256": "99b8ce1ea9eefc6c2baa111a2f3335448547e87415b5d291875724ca368d34a1",
+      "bytes": 1121028
+    },
+    {
+      "path": "marketing/corrected-assets-v2/recordings/08-purchasing-and-inventory-v2.webm",
+      "sha256": "c0ee6401c98cd5fbba489f91f84d9ec9ea98e1e00ad403451c6ee6e570f895ce",
+      "bytes": 3345845
+    },
+    {
+      "path": "marketing/corrected-assets-v2/reports/application-correction-report.md",
+      "sha256": "57c5bf2902e6cb7c5e0ddbd8f10ec321b8f2868022839e12afd28b82c8220e7b",
+      "bytes": 5823
+    },
+    {
+      "path": "marketing/corrected-assets-v2/reports/demo-data-validation.json",
+      "sha256": "19afca85f3df68a4b90b226ea6f33449900dc52278252725c89416cf546309b9",
+      "bytes": 1431
+    },
+    {
+      "path": "marketing/corrected-assets-v2/reports/financial-integrity-verification.md",
+      "sha256": "d3e2a9316f9d0926f8a71c0c0b40af67a24276b09f756ce5f3e43d3a0e0a1e3b",
+      "bytes": 3742
+    },
+    {
+      "path": "marketing/corrected-assets-v2/reports/package-manifest.json",
+      "sha256": "8cfbfa460c62b845ab1ed4dfb9bbd963396f2327552e45b4b24b56ab713a4595",
+      "bytes": 5489
+    },
+    {
+      "path": "marketing/corrected-assets-v2/reports/premium-gala-worked-example.json",
+      "sha256": "53350601ad8aabc04ee83c6fa134c956bd9f4116c148c5a6075323577763320d",
+      "bytes": 1656
+    },
+    {
+      "path": "marketing/corrected-assets-v2/reports/recording-v2-manifest.json",
+      "sha256": "c5aa8656d465597d67f548335667b6a1c252caaa7c7d5ef181dd17d35503b13b",
+      "bytes": 924
+    },
+    {
+      "path": "marketing/corrected-assets-v2/reports/regression-test-results.md",
+      "sha256": "dfde33a2968c2202b1ba53bea65ab57be54ff1ad2d302b688b29b60f81029666",
+      "bytes": 404
+    },
+    {
+      "path": "marketing/corrected-assets-v2/screenshots/05-analytics-dashboard-v2.png",
+      "sha256": "15fe2f5404170e65ff42295c58457ccd93d17c4d5e53fc8fb64808e78cfc604f",
+      "bytes": 133188
+    },
+    {
+      "path": "marketing/corrected-assets-v2/screenshots/18-premium-corporate-gala-menu-v2.png",
+      "sha256": "92fb66577e431e961978541ab6bc08935d181f92e0bb9909570bb3ccad38f767",
+      "bytes": 187944
+    },
+    {
+      "path": "marketing/corrected-assets-v2/screenshots/34-inventory-dashboard-v2.png",
+      "sha256": "7798aae9c711d42fd5e2d001297f35d9aff72b49aa813544611f2986e8ba37e9",
+      "bytes": 201680
+    },
+    {
+      "path": "marketing/corrected-assets-v2/screenshots/before/05-dashboard-home-launcher-before.png",
+      "sha256": "0ad95d49a2a5da2af78317c7151286a48306ffbe1d6765869994a19bdb153e35",
+      "bytes": 199563
+    },
+    {
+      "path": "marketing/corrected-assets-v2/screenshots/before/18-menu-before.png",
+      "sha256": "53ac4ec95c45a03303d3a447c8e8b80b465f8457d9c91df6259ea1d06aca3560",
+      "bytes": 152607
+    }
+  ],
+  "ffprobe": {
+    "01-dashboard-tour-v2.mp4": {
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "r_frame_rate": "25/1",
+          "duration": "14.160000"
+        }
+      ]
+    },
+    "04-menu-profitability-v2.mp4": {
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "r_frame_rate": "25/1",
+          "duration": "14.960000"
+        }
+      ]
+    },
+    "08-purchasing-and-inventory-v2.mp4": {
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "r_frame_rate": "25/1",
+          "duration": "18.600000"
+        }
+      ]
+    }
+  }
+}

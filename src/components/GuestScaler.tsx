@@ -57,7 +57,9 @@ interface ScaledRecipe {
   scaleFactor: number;
   ingredients: ScaledIngredient[];
   totalCost: number;
-  costPerServing: number;
+  knownSubtotal?: number;
+  costPerServing: number | null;
+  costingComplete?: boolean;
 }
 
 export default function GuestScaler() {
@@ -347,7 +349,11 @@ export default function GuestScaler() {
               <div className="flex items-center space-x-2">
                 <TrendingUp className="h-5 w-5 text-orange-600" />
                 <span className="text-2xl font-bold text-orange-600">
-                  ${scaledRecipe.totalCost?.toFixed(2) || "0.00"}
+                  $
+                  {Number(
+                    scaledRecipe.knownSubtotal ?? scaledRecipe.totalCost ?? 0
+                  ).toFixed(2)}
+                  {scaledRecipe.costingComplete === false ? " (partial)" : ""}
                 </span>
               </div>
             </CardContent>

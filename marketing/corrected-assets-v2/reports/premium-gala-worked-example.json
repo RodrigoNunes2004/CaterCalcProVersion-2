@@ -1,0 +1,59 @@
+﻿{
+  "menuName": "Premium Corporate Gala Menu",
+  "menuBatchCost": 475.04,
+  "recipeYields": [
+    {
+      "name": "Seared Scallops with Cauliflower Puree",
+      "servings": 10,
+      "batchCost": 139.76,
+      "costPerServing": 13.98
+    },
+    {
+      "name": "Angus Ribeye with Red Wine Jus",
+      "servings": 10,
+      "batchCost": 151.3,
+      "costPerServing": 15.13
+    },
+    {
+      "name": "Truffle Potato Puree",
+      "servings": 20,
+      "batchCost": 23.78,
+      "costPerServing": 1.19
+    },
+    {
+      "name": "Seasonal Roasted Vegetables",
+      "servings": 24,
+      "batchCost": 41.9,
+      "costPerServing": 1.75
+    },
+    {
+      "name": "Dark Chocolate Fondant",
+      "servings": 20,
+      "batchCost": 118.3,
+      "costPerServing": 5.92
+    }
+  ],
+  "pricingInsight": {
+    "referenceEventId": "a7de61a8-e9d8-4eaf-b2a9-27f6e1b469fc",
+    "referenceEventName": "Summer Corporate Gala 2027",
+    "guestCount": 120,
+    "scaledEventFoodCost": 4554.68,
+    "scaledCostPerGuest": 37.96,
+    "revenueExGst": 10200,
+    "revenuePerGuestExGst": 85,
+    "revenueBasis": "issued_quote",
+    "foodCostPercent": 44.65,
+    "grossMarginExGst": 5645.32,
+    "grossMarginPercent": 55.35,
+    "note": "Gross margin on quoted catering revenue (ex GST). Food cost is scaled to event guest count; not net profit after labour or overheads."
+  },
+  "summerEvent": {
+    "id": "a7de61a8-e9d8-4eaf-b2a9-27f6e1b469fc",
+    "guests": 120,
+    "menuId": "945760c1-d8c3-4fbe-bb30-5c26efdc1fa4"
+  },
+  "backwardCompat": {
+    "hasMenuRecipes": true,
+    "firstLinkHasNestedRecipe": true
+  }
+}

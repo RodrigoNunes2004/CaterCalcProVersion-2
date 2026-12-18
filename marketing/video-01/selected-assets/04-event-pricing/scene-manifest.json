@@ -1,0 +1,20 @@
+{
+  "title": "Event planning and pricing",
+  "timeline": "00:45–01:00",
+  "narrative": "Summer Corporate Gala 2027 — events management hub and pricing breakdown (not a calendar; not a standalone quote document).",
+  "onScreenText": "Plan events with clear pricing",
+  "claimNotes": "Say event pricing and costing; 27/28 filenames are legacy naming for pricing breakdown captures.",
+  "inPoint": 2,
+  "outPoint": 13,
+  "screenshots": [
+    "screenshots/events/23-events-management-hub.png",
+    "screenshots/events/24-summer-corporate-gala-overview.png",
+    "screenshots/events/26-event-costing-breakdown.png",
+    "screenshots/events/28-event-quotation-financial-summary.png"
+  ],
+  "recordings": [
+    "recordings/05-event-management.mp4",
+    "recordings/06-event-quotation.mp4"
+  ],
+  "alternateRecordings": []
+}

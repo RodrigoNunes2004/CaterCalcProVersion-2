@@ -333,7 +333,8 @@ router.post("/prep-lists", async (req: AuthRequest, res) => {
       return res.status(404).json({ error: "Event not found" });
     }
 
-    const menusList = [];
+    // getMenu is typed as Promise<any>; annotate to avoid never[] empty-array inference.
+    const menusList: any[] = [];
     for (const menuId of menuIds) {
       try {
         const menu = await storage.getMenu(menuId, orgId);
@@ -350,7 +351,7 @@ router.post("/prep-lists", async (req: AuthRequest, res) => {
     }
 
     // Collect all recipes from all menus, DEDUPLICATED by recipe ID (same recipe in 2 menus = count once)
-    const recipeById = new Map<string, (typeof menusList)[0]["recipes"][0]>();
+    const recipeById = new Map<string, any>();
     for (const menu of menusList) {
       if (menu.recipes && menu.recipes.length > 0) {
         for (const mr of menu.recipes) {
@@ -367,6 +368,16 @@ router.post("/prep-lists", async (req: AuthRequest, res) => {
       return res
         .status(404)
         .json({ error: "No recipes found in selected menus" });
+    }
+
+    const { assertRecipeEligibleForOperations } = await import("../lib/aiRecipeOperational.js");
+    for (const menuRecipe of allRecipes) {
+      const recipe = menuRecipe.recipe;
+      if (!recipe?.id) continue;
+      await assertRecipeEligibleForOperations({
+        recipeId: String(recipe.id),
+        organizationId: orgId,
+      });
     }
 
     // Process ingredients and scale them (for purchase list and mise en place)

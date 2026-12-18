@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-12-04T09:19:09.519Z",
+  "baseUrl": "http://localhost:3001",
+  "clips": [
+    {
+      "id": "angus-ribeye-recipe-details",
+      "savedPaths": {
+        "mp4": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-02\\recordings\\angus-ribeye-red-wine-jus-recipe-details-6s.mp4",
+        "webm": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-02\\recordings\\angus-ribeye-red-wine-jus-recipe-details-6s.webm",
+        "verificationFrame": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-02\\recordings\\angus-ribeye-red-wine-jus-recipe-details-frame.png"
+      },
+      "viewport": "1920x1080",
+      "steadySeconds": 6,
+      "mp4DurationSeconds": 6,
+      "figuresVisible": {
+        "titleVisible": true,
+        "servings10": true,
+        "batchCost15130": true,
+        "perServing1513": true,
+        "currencyNote": "US-style $ prefix (no NZ) on batch"
+      },
+      "rawCaptureDurationBeforeTrim": 11.16,
+      "steadyHoldStartedMs": 1796375889191
+    },
+    {
+      "id": "premium-corporate-gala-menu-dishes",
+      "savedPaths": {
+        "mp4": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-02\\recordings\\premium-corporate-gala-menu-five-dishes-6s.mp4",
+        "webm": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-02\\recordings\\premium-corporate-gala-menu-five-dishes-6s.webm",
+        "verificationFrame": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-02\\recordings\\premium-corporate-gala-menu-five-dishes-frame.png"
+      },
+      "viewport": "1920x1080",
+      "steadySeconds": 6,
+      "mp4DurationSeconds": 6,
+      "figuresVisible": {
+        "menuTitleVisible": true,
+        "fiveDishesVisible": true,
+        "dishesVisible": {
+          "Seared Scallops with Cauliflower Puree": true,
+          "Angus Ribeye with Red Wine Jus": true,
+          "Truffle Potato Puree": true,
+          "Seasonal Roasted Vegetables": true,
+          "Dark Chocolate Fondant": true
+        },
+        "batchCost47504": true,
+        "batchCostLabelReadable": true,
+        "recipeCount5": true
+      },
+      "rawCaptureDurationBeforeTrim": 17.64,
+      "steadyHoldStartedMs": 1796375930746
+    }
+  ]
+}

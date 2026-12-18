@@ -9,7 +9,8 @@ import {
 } from "../services/pricingEngine.js";
 
 const router = Router();
-router.use(authMiddleware, requireBillingAccess, requirePlan("pro"));
+// Mounted on /api: a pathless gate would also block every router registered after this one.
+router.use("/pricing-engine", authMiddleware, requireBillingAccess, requirePlan("pro"));
 
 router.post("/pricing-engine/recipes/:id/calculate", async (req: AuthRequest, res) => {
   try {

@@ -27,6 +27,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+/** Bound session bootstrap so public routes and protected gates cannot spin forever. */
+export const AUTH_ME_TIMEOUT_MS = 8_000;
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,6 +38,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     const epoch = authEpochRef.current;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), AUTH_ME_TIMEOUT_MS);
     try {
       const headers: HeadersInit = {};
       const t = getAuthToken();
@@ -42,6 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/auth/me", {
         credentials: "include",
         headers,
+        signal: controller.signal,
       });
       if (epoch !== authEpochRef.current) return;
       if (res.ok) {
@@ -50,14 +56,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(u);
         if (!u) setAuthToken(null);
       } else {
+        // Explicit auth failure (expired/invalid) — clear client session.
         setAuthToken(null);
         setUser(null);
       }
     } catch {
       if (epoch !== authEpochRef.current) return;
-      setUser(null);
+      // Transient network/timeout/abort: do not clear token or an existing user.
+      // Initial bootstrap already has user=null; public landing is not blocked without a token.
     } finally {
-      setIsLoading(false);
+      window.clearTimeout(timeoutId);
+      if (epoch === authEpochRef.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 

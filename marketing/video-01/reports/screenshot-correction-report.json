@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-03T05:33:43.166Z",
+  "replacements": [
+    {
+      "superseded": "23-event-calendar.png",
+      "replacement": "23-events-management-hub.png",
+      "path": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\events\\23-events-management-hub.png",
+      "note": "Events management hub (Recent Events + pipeline tabs); not a calendar product.",
+      "status": "captured"
+    },
+    {
+      "superseded": "13-recipe-allergens-and-dietary-information.png",
+      "replacement": "13-prep-label-dietary-and-allergen-workflow.png",
+      "path": "D:\\saasProjects\\caterCalcProVersion-2\\marketing\\video-01\\screenshots\\recipes\\13-prep-label-dietary-and-allergen-workflow.png",
+      "note": "Prep label generator surfaces allergen declarations; recipe editor has no dedicated allergen fields.",
+      "status": "captured"
+    }
+  ]
+}

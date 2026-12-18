@@ -10,7 +10,8 @@ import {
 } from "../services/aiSupplierPriceListService.js";
 
 const router = Router();
-router.use(authMiddleware, requireBillingAccess, requirePlan("ai"));
+// Mounted on /api: a pathless gate would also block every router registered after this one.
+router.use("/ai/supplier-pricing", authMiddleware, requireBillingAccess, requirePlan("ai"));
 
 function getOrgId(req: AuthRequest): string {
   return (

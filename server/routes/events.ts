@@ -124,11 +124,20 @@ router.delete("/events/:id", async (req: AuthRequest, res) => {
 router.post("/events/:id/recipes", async (req: AuthRequest, res) => {
   try {
     const { id } = req.params;
+    const orgId = req.auth!.organizationId;
     console.log(`Adding recipe to event ${id}:`, req.body);
 
     const eventRecipeData = insertEventRecipeSchema.parse({
       ...req.body,
       eventId: id,
+    });
+
+    const { assertRecipeEligibleForOperations } = await import(
+      "../lib/aiRecipeOperational.js"
+    );
+    await assertRecipeEligibleForOperations({
+      recipeId: String(eventRecipeData.recipeId),
+      organizationId: orgId,
     });
 
     const newEventRecipe = await storage.addRecipeToEvent(eventRecipeData);

@@ -97,7 +97,8 @@ router.post("/auth/login", async (req: Request, res: Response) => {
   }
 });
 
-router.get("/auth/me", (req: Request, res: Response) => {
+/** JWT/cookie session probe — no database access. Safe for Vercel cold-start without initStorage. */
+export function handleAuthMe(req: Request, res: Response) {
   try {
     res.setHeader("Cache-Control", "private, no-store, must-revalidate");
     const cookies = req.cookies || {};
@@ -122,7 +123,9 @@ router.get("/auth/me", (req: Request, res: Response) => {
     console.error("Auth me error:", err);
     res.status(500).json({ error: "Auth check failed" });
   }
-});
+}
+
+router.get("/auth/me", handleAuthMe);
 
 router.post("/auth/logout", (_req: Request, res: Response) => {
   res.clearCookie("token").json({ ok: true });

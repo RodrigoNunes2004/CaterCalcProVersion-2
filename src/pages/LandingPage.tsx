@@ -63,10 +63,10 @@ export default function LandingPage() {
       title: "Introducing CaterCalc Pro",
       category: "Platform Tour",
       badgeColor: "text-orange-400 bg-orange-950/70 border-orange-800/80",
-      duration: "1:11 min",
-      videoUrl: "/videos/video-01/catercalcpro-introducing-final-v3.mp4",
-      poster: "/videos/video-01/catercalcpro-introducing-final-v3-poster.png",
-      captionsUrl: "/videos/video-01/catercalcpro-introducing-final-v3.vtt",
+      duration: "1:10 min",
+      videoUrl: "/videos/video-01/catercalcpro-introducing-final-v5.mp4",
+      poster: "/videos/video-01/catercalcpro-introducing-final-v5-poster.png",
+      captionsUrl: "/videos/video-01/catercalcpro-introducing-final-v5.vtt",
       posterOnlyOnCard: true,
       autoPlayInModal: false,
       tagline: "Culinary operations, measured",
@@ -84,9 +84,9 @@ export default function LandingPage() {
       category: "Recipe Costing",
       badgeColor: "text-emerald-400 bg-emerald-950/70 border-emerald-800/80",
       duration: "1:00 min",
-      videoUrl: "/videos/video-02/catercalcpro-recipe-costing-review-v4.mp4",
-      poster: "/videos/video-02/catercalcpro-recipe-costing-review-v4-poster.png",
-      captionsUrl: "/videos/video-02/catercalcpro-recipe-costing-review-v4.vtt",
+      videoUrl: "/videos/video-02/catercalcpro-recipe-costing-review-v5.mp4",
+      poster: "/videos/video-02/catercalcpro-recipe-costing-review-v5-poster.png",
+      captionsUrl: "/videos/video-02/catercalcpro-recipe-costing-review-v5.vtt",
       posterOnlyOnCard: true,
       autoPlayInModal: false,
       tagline: "From ingredient batch costs to gala-menu margin",
@@ -104,9 +104,9 @@ export default function LandingPage() {
       category: "Kitchen Tablets",
       badgeColor: "text-blue-400 bg-blue-950/70 border-blue-800/80",
       duration: "0:37 min",
-      videoUrl: "/videos/video-03/catercalcpro-kitchen-tablets-v7.mp4",
-      poster: "/videos/video-03/catercalcpro-kitchen-tablets-v7-poster.png",
-      captionsUrl: "/videos/video-03/catercalcpro-kitchen-tablets-v7.vtt",
+      videoUrl: "/videos/video-03/catercalcpro-kitchen-tablets-v8.mp4",
+      poster: "/videos/video-03/catercalcpro-kitchen-tablets-v8-poster.png",
+      captionsUrl: "/videos/video-03/catercalcpro-kitchen-tablets-v8.vtt",
       posterOnlyOnCard: true,
       autoPlayInModal: false,
       tagline: "Menu, scaled recipes, prep lists and stock on the line",
@@ -230,9 +230,9 @@ export default function LandingPage() {
 
   return (
     <div className="dark min-h-screen bg-[#0d0e12] text-stone-100 flex flex-col selection:bg-orange-600 selection:text-white font-sans font-nunito antialiased overflow-x-hidden w-full max-w-full">
-      {/* Top Utility Announcement Bar */}
-      <div className="bg-[#12141a] border-b border-stone-800 text-stone-400 text-xs py-1.5 sm:py-2 px-3 sm:px-4 overflow-hidden">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+      {/* Top Utility Announcement Bar — full-width public strip */}
+      <div className="bg-[#12141a] border-b border-stone-800 text-stone-400 text-xs py-1.5 sm:py-2 overflow-hidden">
+        <div className="w-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 text-[11px] sm:text-xs">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
             <span className="text-stone-300 font-semibold truncate">CaterCalc Pro v2.4 Live</span>
@@ -253,17 +253,17 @@ export default function LandingPage() {
         </div>
       </div>
 
-      {/* Main Navigation Header */}
+      {/* Main Navigation Header — full-width public row */}
       <header className="sticky top-0 z-50 bg-[#0d0e12]/95 backdrop-blur-md border-b border-stone-800/80">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="w-full px-3 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 sm:h-20 gap-3">
             {/* Brand Logo with New Figma Design */}
-            <Link to="/" className="group focus:outline-none shrink min-w-0">
+            <Link to="/" className="group focus:outline-none shrink-0 min-w-0">
               <CaterCalcLogo variant="full" size="md" lightMode={false} />
             </Link>
 
             {/* Desktop Center Navigation Links */}
-            <nav className="hidden lg:flex items-center space-x-7 text-xs uppercase tracking-widest font-bold text-stone-300">
+            <nav className="hidden lg:flex flex-nowrap items-center gap-x-5 xl:gap-x-7 text-xs uppercase tracking-widest font-bold text-stone-300 whitespace-nowrap">
               <a href="#features" className="hover:text-orange-400 transition-colors">
                 Key Features
               </a>
@@ -358,7 +358,7 @@ export default function LandingPage() {
 
         {/* Mobile Responsive Slide-Down Burger Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#101218] border-b border-stone-800 px-4 sm:px-5 py-5 space-y-4 animate-in slide-in-from-top-3 duration-200 shadow-2xl max-h-[calc(100vh-4.5rem)] overflow-y-auto">
+          <div className="lg:hidden bg-[#101218] border-b border-stone-800 px-3 sm:px-6 py-5 space-y-4 animate-in slide-in-from-top-3 duration-200 shadow-2xl max-h-[calc(100vh-4.5rem)] overflow-y-auto">
             <nav className="flex flex-col space-y-3 text-sm font-bold uppercase tracking-wider text-stone-300 border-b border-stone-800 pb-4">
               <a
                 href="#features"

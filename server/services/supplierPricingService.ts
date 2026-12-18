@@ -1465,12 +1465,12 @@ export async function applySupplierImportBatch(params: {
             organizationId: params.organizationId,
             name: item.supplierItemName,
             defaultUnit: item.packUnit,
-            costPerUnit: (item.newUnitPrice ?? item.supplierUnitPrice).toFixed(4),
+            costPerUnit: (item.newUnitPrice ?? item.supplierUnitPrice ?? 0).toFixed(4),
             category: item.category || "other",
             supplier: item.supplierName,
             packSize: item.packQuantity.toFixed(4),
             packUnit: item.packUnit,
-            lastPriceDate: new Date(item.effectiveDate || batch.effectiveDate),
+            lastPriceDate: new Date(item.effectiveDate || batch.effectiveDate || Date.now()),
           } as any)
           .returning();
         targetIng = createdIng;
@@ -1502,7 +1502,7 @@ export async function applySupplierImportBatch(params: {
     const oldUnitPrice = roundPrice4(Number(targetIng.costPerUnit) || 0);
     const newUnitPrice = conv.normalizedUnitCost;
     const targetUnit = normalizeUnitName(targetIng.defaultUnit);
-    const effDate = new Date(item.effectiveDate || batch.effectiveDate);
+    const effDate = new Date(item.effectiveDate || batch.effectiveDate || Date.now());
     const effDay = Number.isNaN(effDate.getTime())
       ? new Date().toISOString().slice(0, 10)
       : effDate.toISOString().slice(0, 10);

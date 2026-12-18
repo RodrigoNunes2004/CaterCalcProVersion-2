@@ -1,0 +1,48 @@
+﻿{
+  "organization": "Harbour & Flame Catering",
+  "counts": {
+    "recipes": 26,
+    "menus": 6,
+    "events": 8,
+    "inventory": 60
+  },
+  "premiumMenu": {
+    "id": "945760c1-d8c3-4fbe-bb30-5c26efdc1fa4",
+    "totalCost": 475.04,
+    "avgPrepTime": 50,
+    "recipes": 5
+  },
+  "premiumMenuDetail": {
+    "totalCost": 475.04,
+    "recipeCount": 5,
+    "firstRecipe": {
+      "id": "ecff88a3-d6b4-41bb-a959-f6b32053edc8",
+      "name": "Seared Scallops with Cauliflower Puree",
+      "description": "Pan-seared scallops with silky cauliflower puree and browned butter.",
+      "servings": 10,
+      "category": "starter",
+      "prepTime": 30,
+      "cookTime": 18,
+      "totalCost": 139.76,
+      "costPerServing": 13.98
+    },
+    "pricingInsight": {
+      "referenceEventId": "a7de61a8-e9d8-4eaf-b2a9-27f6e1b469fc",
+      "referenceEventName": "Summer Corporate Gala 2027",
+      "guestCount": 120,
+      "totalFoodCost": 4554.68,
+      "costPerGuest": 37.96,
+      "sellingPriceExGst": 15182.27,
+      "sellingPricePerGuestExGst": 126.52,
+      "foodCostPercent": 30,
+      "grossMarginExGst": 10627.59,
+      "grossMarginPercent": 70,
+      "note": "Gross margin on food revenue (excludes net profit after labour/overheads)."
+    }
+  },
+  "validation": {
+    "menuTotalCostPositive": true,
+    "menuRecipeHasServings": true,
+    "menuRecipeNoNaNCostPerServing": true
+  }
+}

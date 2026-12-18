@@ -52,6 +52,7 @@ interface RecipeFormData {
     quantity: number;
     unit: string;
     costPerUnit: number;
+    priceUnit?: string;
     notes?: string;
   }>;
   subRecipes: Array<{
@@ -302,6 +303,7 @@ export default function RecipeManager({ searchTerm }: RecipeManagerProps) {
                 quantity: Number(ri.quantity) || 0,
                 unit: String(ri.unit),
                 costPerUnit: Number(ri.ingredient.costPerUnit) || 0,
+                priceUnit: String(ri.ingredient.defaultUnit || ri.unit),
                 notes: String(ri.notes || ""),
               };
             }) || [],
@@ -390,6 +392,26 @@ export default function RecipeManager({ searchTerm }: RecipeManagerProps) {
                     <span>
                       {(recipe.prepTime || 0) + (recipe.cookTime || 0)} min
                     </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-1 text-green-700 font-medium">
+                    <DollarSign className="h-4 w-4" />
+                    {recipe.costingComplete ? (
+                      <span>
+                        ${Number(recipe.knownSubtotal ?? recipe.totalCost ?? 0).toFixed(2)}
+                        {recipe.costPerServing != null && (
+                          <span className="text-muted-foreground font-normal ml-1">
+                            (${Number(recipe.costPerServing).toFixed(2)}/serving)
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-amber-700">
+                        Known subtotal ${Number(recipe.knownSubtotal ?? recipe.totalCost ?? 0).toFixed(2)} (incomplete)
+                      </span>
+                    )}
                   </div>
                 </div>
 

@@ -8,6 +8,7 @@
     "target": "ES2022",
     "module": "ESNext",
     "strict": false,
+    "strictNullChecks": true,
     "lib": ["esnext", "dom", "dom.iterable"],
     "jsx": "react-jsx",
     "esModuleInterop": true,

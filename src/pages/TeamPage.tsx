@@ -59,6 +59,10 @@ export default function TeamPage() {
     setPreviewRole,
     clearPreviewRole,
     canManageStaff,
+    canViewCosts,
+    canManageBilling,
+    canEditRecipes,
+    canUseInvoiceScanner,
   } = useKitchenRole();
 
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
@@ -252,7 +256,10 @@ export default function TeamPage() {
               }}
             >
               <DialogTrigger asChild>
-                <Button className="bg-orange-600 hover:bg-orange-700 text-white font-semibold shadow-md">
+                <Button
+                  className="bg-orange-600 hover:bg-orange-700 text-white font-semibold shadow-md"
+                  disabled={!canManageStaff}
+                >
                   <UserPlus className="h-4 w-4 mr-2" />
                   Invite Staff Member
                 </Button>
@@ -513,6 +520,35 @@ export default function TeamPage() {
           </div>
         </div>
 
+        {/* Preview capability deltas */}
+        {isPreviewing && (
+          <div className="bg-card border rounded-xl p-4 sm:p-5 shadow-sm">
+            <h2 className="text-sm font-bold text-foreground mb-3">
+              Preview Capability Impact ({KITCHEN_ROLES[activeRole].shortLabel})
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+              <div className={`rounded-md border px-3 py-2 ${canViewCosts ? "border-emerald-500/40 bg-emerald-500/10" : "border-muted bg-muted/40"}`}>
+                {canViewCosts ? "Visible" : "Hidden"}: Financial costs
+              </div>
+              <div className={`rounded-md border px-3 py-2 ${canEditRecipes ? "border-emerald-500/40 bg-emerald-500/10" : "border-muted bg-muted/40"}`}>
+                {canEditRecipes ? "Allowed" : "Blocked"}: Recipe editing
+              </div>
+              <div className={`rounded-md border px-3 py-2 ${canUseInvoiceScanner ? "border-emerald-500/40 bg-emerald-500/10" : "border-muted bg-muted/40"}`}>
+                {canUseInvoiceScanner ? "Allowed" : "Blocked"}: Invoice scanner
+              </div>
+              <div className={`rounded-md border px-3 py-2 ${canManageStaff ? "border-emerald-500/40 bg-emerald-500/10" : "border-muted bg-muted/40"}`}>
+                {canManageStaff ? "Allowed" : "Blocked"}: Staff management
+              </div>
+              <div className={`rounded-md border px-3 py-2 ${canManageBilling ? "border-emerald-500/40 bg-emerald-500/10" : "border-muted bg-muted/40"}`}>
+                {canManageBilling ? "Allowed" : "Blocked"}: Billing controls
+              </div>
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-3">
+              Preview mode updates UI visibility only. Real enforcement still comes from your signed-in account role and location assignments.
+            </p>
+          </div>
+        )}
+
         {/* Active Staff Members Table */}
         <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
           <div className="px-5 py-4 border-b flex items-center justify-between">
@@ -594,6 +630,7 @@ export default function TeamPage() {
                             variant="ghost"
                             size="sm"
                             className="h-8 text-destructive hover:bg-destructive/10"
+                            disabled={!canManageStaff}
                             onClick={() => {
                               if (confirm(`Remove ${member.name || member.email} from the kitchen team?`)) {
                                 removeMemberMutation.mutate(member.id);

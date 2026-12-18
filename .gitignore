@@ -10,10 +10,16 @@ dist-ssr/
 # Tests
 test.db/
 dev.db/
+.pglite-verify-e2e/
+.pglite-*/
+.recipe-image-storage/
 
 # Environment variables
 .env
 .env.local
+.env.neon-development.local
+.env.*.local
+docs/_neon-dev-audit-raw.json
 
 # Logs
 logs/
@@ -44,3 +50,14 @@ drizzle/schema.ts
 
 
 
+
+.vercel
+
+test-results/
+playwright-report/
+
+
+# Oversized marketing source archives / raw recordings (shipped videos live under public/videos/)
+CaterCalcPro-Video-01-*.zip
+marketing/**/recordings/*.webm
+marketing/video-02/recordings/page@*.webm
