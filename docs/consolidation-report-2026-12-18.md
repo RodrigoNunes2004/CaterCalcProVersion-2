@@ -83,7 +83,8 @@ Full evidence table: [worktree-retirement-candidates-2026-12-18.md](./worktree-r
 
 ## Daily development
 
+**Superseded by production release closure (2026-12-18).**  
 Open: **`D:\saasProjects\cater-calc\caterCalcProVersion-2`**  
-Checkout: **`integration/catercalcpro-consolidation`** (tip)
+Checkout: **`main` @ `d3ad3d4`** — see [authoritative-development-baseline.md](./authoritative-development-baseline.md) and [production-release-closure-2026-12-18.md](./production-release-closure-2026-12-18.md).
 
-No push, no merge to remote main, no production deploy performed. Recovery snapshots preserved.
+Integration branch `integration/catercalcpro-consolidation` and recovery snapshots are preserved for history only.

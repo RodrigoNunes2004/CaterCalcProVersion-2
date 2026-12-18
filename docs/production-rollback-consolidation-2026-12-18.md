@@ -1,5 +1,8 @@
 ﻿# Production rollback — consolidation release
 
+**Released tip:** `main` @ `d3ad3d4` · Vercel deploy `dpl_6sN9QFt5TZugcM21XPXUXZ9mT6Nm`  
+**Closure record:** [production-release-closure-2026-12-18.md](./production-release-closure-2026-12-18.md)
+
 **Pre-merge snapshot (Neon):** `snap-purple-pond-a7hzz3ph` (`pre-consolidation-release-2026-12-18`) on project `crimson-salad-93460418`, branch `production` (`br-twilight-moon-a7h5el24`).
 
 ## Restore database

@@ -1,34 +1,52 @@
 # Authoritative development baseline
 
-**Status:** Accepted for local development (product-owner review pending for remote push/deploy).
+**Status:** Production release accepted (2026-12-18). Future development starts from released `main`.
 
 | Field | Value |
 |-------|--------|
 | Repository path | `D:\saasProjects\cater-calc\caterCalcProVersion-2` |
-| Branch | `integration/catercalcpro-consolidation` |
-| Baseline commit | tip of `integration/catercalcpro-consolidation` (verify: `git rev-parse HEAD`; last documented tip `39089de`) |
-| Isolated acceptance DB | `./.pglite-acceptance` via placeholder `DATABASE_URL` + `PGLITE_DATA_DIR` |
+| Branch | **`main`** |
+| Baseline commit | `d3ad3d454b98348b867ec5840d2c8fa2aa6f0e64` (`d3ad3d4`) |
+| Production URL | https://cater-calc-pro-version-2.vercel.app |
+| Production deploy ID | `dpl_6sN9QFt5TZugcM21XPXUXZ9mT6Nm` |
+| Merged release PRs | [#7](https://github.com/RodrigoNunes2004/CaterCalcProVersion-2/pull/7), [#8](https://github.com/RodrigoNunes2004/CaterCalcProVersion-2/pull/8) |
+| Isolated acceptance DB (local) | `./.pglite-acceptance` via placeholder `DATABASE_URL` + `PGLITE_DATA_DIR` |
 | Local app URL | http://localhost:3010 |
+
+## How to start work
+
+```bash
+cd D:\saasProjects\cater-calc\caterCalcProVersion-2
+git fetch origin
+git checkout main
+git pull origin main
+git rev-parse HEAD   # expect d3ad3d454b98348b867ec5840d2c8fa2aa6f0e64 (or newer main)
+```
+
+Create feature branches from this `main` tip. Do not continue feature work from `integration/catercalcpro-consolidation` unless recovering pre-release history.
 
 ## Recovery snapshots (do not delete)
 
 | Snapshot | Location |
 |----------|----------|
+| Integration release branch | `integration/catercalcpro-consolidation` @ `a988f17` |
 | Primary WIP branch | `recovery/primary-wip-pre-consolidation` @ `2c03e08` |
 | Nav-redesign WIP branch | `recovery/nav-redesign-pre-consolidation` @ `0ac9a6b` |
+| Other recovery branches | `recovery/*-pre-retirement`, `recovery/devtools-marketing-scripts-wip` |
 | Local config/secrets backup | `D:\saasProjects\cater-calc\_consolidation-backups\20261218-125532\` |
-
-## Acceptance bootstrap (committed on this branch)
-
-1. `server/storage.ts` — apply active drizzle journal SQL on PGLite before `ensure*`; create `locations` before Xero FK tables; single-flight `initStorage`
-2. `server/routes/enterpriseV2.ts` — try/catch on `GET /enterprise/locations`
+| Worktree WIP archive | `D:\saasProjects\cater-calc\_consolidation-backups\worktree-wip-20261218-170306\` |
 
 ## Deferred migration `0005`
 
 Not in the active journal. SQL retained at `drizzle/deferred/0005_ai_recipe_draft_ingredients.sql`. Current AI draft lines live in `recipes.ai_prompt` (`ingredientResolution`); deployment must **not** apply deferred SQL via `drizzle-kit migrate`. See [deferred-migration-0005.md](./deferred-migration-0005.md).
 
-## Worktree retirement (second pass)
+## Release closure & backlog
 
-Skipped dirty worktrees were archived to `recovery/*-pre-retirement` branches and `_consolidation-backups\worktree-wip-20261218-170306\`, then retired together with approved UI baseline worktrees after hash + Playwright visual/contract verification. See [directory-inventory-2026-12-18.md](./directory-inventory-2026-12-18.md).
+- [production-release-closure-2026-12-18.md](./production-release-closure-2026-12-18.md)
+- [production-rollback-consolidation-2026-12-18.md](./production-rollback-consolidation-2026-12-18.md)
+- [production-smoke-cleanup-inventory-2026-12-18.md](./production-smoke-cleanup-inventory-2026-12-18.md)
+- [backlog-post-consolidation-release.md](./backlog-post-consolidation-release.md)
 
-See also: [consolidation-report-2026-12-18.md](./consolidation-report-2026-12-18.md), [worktree-retirement-candidates-2026-12-18.md](./worktree-retirement-candidates-2026-12-18.md).
+## Historical consolidation notes
+
+Pre-release consolidation work remains documented in [consolidation-report-2026-12-18.md](./consolidation-report-2026-12-18.md) and [directory-inventory-2026-12-18.md](./directory-inventory-2026-12-18.md). Those docs describe the integration branch era; **this file is the current authority**.
