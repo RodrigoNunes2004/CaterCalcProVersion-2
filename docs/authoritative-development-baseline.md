@@ -6,7 +6,7 @@
 |-------|--------|
 | Repository path | `D:\saasProjects\cater-calc\caterCalcProVersion-2` |
 | Branch | `integration/catercalcpro-consolidation` |
-| Baseline commit | `4bce55e` (`4bce55e6b771b0b0646243362f702064b4cc210c`) |
+| Baseline commit | `473ed61` (`473ed614548808e4a93543a9d2bde3627f253fd6`) |
 | Isolated acceptance DB | `./.pglite-acceptance` via placeholder `DATABASE_URL` + `PGLITE_DATA_DIR` |
 | Local app URL | http://localhost:3010 |
 
