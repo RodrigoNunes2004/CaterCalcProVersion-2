@@ -27,4 +27,8 @@
 
 Not in the active journal. SQL retained at `drizzle/deferred/0005_ai_recipe_draft_ingredients.sql`. Current AI draft lines live in `recipes.ai_prompt` (`ingredientResolution`); deployment must **not** apply deferred SQL via `drizzle-kit migrate`. See [deferred-migration-0005.md](./deferred-migration-0005.md).
 
+## Worktree retirement (second pass)
+
+Skipped dirty worktrees were archived to `recovery/*-pre-retirement` branches and `_consolidation-backups\worktree-wip-20261218-170306\`, then retired together with approved UI baseline worktrees after hash + Playwright visual/contract verification. See [directory-inventory-2026-12-18.md](./directory-inventory-2026-12-18.md).
+
 See also: [consolidation-report-2026-12-18.md](./consolidation-report-2026-12-18.md), [worktree-retirement-candidates-2026-12-18.md](./worktree-retirement-candidates-2026-12-18.md).

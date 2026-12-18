@@ -4,18 +4,30 @@ Evidence gathered 2026-12-18 against authoritative tip `4f720c1` on `integration
 
 **Do not delete recovery branches or `_consolidation-backups`.** Worktree removal only after product-owner confirmation.
 
-## Retirement status (2026-12-18 PO approval — first group)
+## Retirement status
+
+### First group (2026-12-18)
 
 | Worktree path | Outcome | Notes |
 |---------------|---------|-------|
 | `…\caterCalcProVersion-2-ci-recovery` | **Removed** | Clean; commits already in tip |
-| `D:\saasProjects\ccp-ui-clean` | **Removed** | Clean; `git cherry` marked unique commits as already upstream; AppShell/Navigator hashes matched tip |
+| `D:\saasProjects\ccp-ui-clean` | **Removed** | Clean; cherry-equivalent in tip |
 | `C:\Users\Rodrigo\AppData\Local\ccp-ui-baseline` | **Removed** | Clean; ancestor of tip |
-| `…\caterCalcPro-devtools-free-record` | **Skipped** | Dirty untracked `server/scripts/marketing/` + local `.env` |
-| `…\caterCalcProVersion-2-costing-verify` | **Skipped** | Dirty porcelain (5) + local `dev.db`/`node_modules` |
-| `…\caterCalcProVersion-2-phase-a2` | **Skipped** | Dirty porcelain (6) |
 
-Recovered ≈ **160 MB** from the three removed worktrees (including their `node_modules`).
+### Second group (after recovery + UI compare)
+
+| Worktree path | Outcome | Notes |
+|---------------|---------|-------|
+| `…\caterCalcPro-devtools-free-record` | **Retired** | Marketing diffs → `recovery/devtools-marketing-scripts-wip`; `.env` in backups |
+| `…\caterCalcProVersion-2-costing-verify` | **Retired** | WIP → `recovery/costing-verify-wip-pre-retirement`; promote script integrated |
+| `…\caterCalcProVersion-2-phase-a2` | **Retired** | WIP → `recovery/phase-a2-wip-pre-retirement`; RecipeDetailView casts cleaned on tip |
+| `D:\saasProjects\ccp-ui-from-main` | **Retired** | AppShell/Navigator identical; Landing differs only by approved V5/V8 videos |
+| `D:\saasProjects\ccp-ci-ts` | **Retired** | AppShell/Navigator identical |
+| `D:\saasProjects\ccp-ui-baseline` | **Retired** | Superseded plan-gate baseline |
+
+Physical dirs renamed to `_del-*` and background-wiped (Windows long-path safe). Git worktree list retains only primary + `caterCalcPro-nav-redesign` recovery checkout.
+
+First-group recovered ≈ **160 MB**; second-group trees totaled ≈ **1.9 GB** before wipe.
 
 ## Originally listed safe-to-retire candidates
 
